@@ -1,0 +1,93 @@
+# Bell tower controller
+
+Firmware for a Wemos D1 mini that rings the Playmobil bell tower on a schedule. An unmodified SG90 servo turns the
+crank back and forth between its two dead points (about 176°), which swings the bell ±30° so the clapper strikes on
+each side, and lets it hang straight at rest. The time comes from NTP; between rings the board is in deep sleep and a
+2N7002 cuts the servo's power. The settings page is German, in a church look.
+
+## Wiring
+
+| From | To |
+|---|---|
+| NiMH + (4 cells, via the rocker switch) | SG90 red, D1 mini `5V` |
+| NiMH − | D1 mini `G`, 2N7002 source (pin 2) |
+| SG90 brown | 2N7002 drain (pin 3) |
+| D1 mini `D8` (GPIO15) | 2N7002 gate (pin 1) |
+| D1 mini `D5` (GPIO14) | SG90 orange (signal) |
+| D1 mini `D0` (GPIO16) | D1 mini `RST` (wakes the board from deep sleep) |
+
+The D1 mini has a 10 kΩ pull-down on `D8`, which holds the FET off during boot and deep sleep. The 2N7002 is a
+small-signal FET: at the 3.3 V gate drive it has a few ohms of on-resistance, and the SG90 draws 100–250 mA while
+moving. If the servo runs weakly or the board resets on a ring, put a second 2N7002 in parallel.
+
+## Build and flash
+
+```sh
+nix develop            # or direnv: `direnv allow`
+pio run                # build
+pio run -t upload      # flash over USB
+pio device monitor     # serial log at 115200 baud
+```
+
+On some D1 mini boards the `D0`–`RST` wire stops USB flashing; remove it while flashing.
+
+Host checks:
+
+```sh
+# schedule
+c++ -std=c++17 -I src test/host/schedule_test.cpp src/schedule.cpp -o .pio/schedule_test && .pio/schedule_test
+# settings page, rendered to .pio/page.html (add `portal` for the setup page)
+c++ -std=c++17 -I test/host/stubs -I src test/host/web_render.cpp src/web_ui.cpp src/config.cpp src/schedule.cpp \
+    -o .pio/web_render && .pio/web_render .pio/page.html
+```
+
+The page design is in `mockup/index.html`.
+
+## First setup
+
+1. Switch on. The bell rings the greeting, then the board opens the WiFi `Glockenturm-Einrichtung`.
+2. Join it with a phone; the settings page opens (or browse to `http://192.168.4.1`).
+3. Enter the WiFi name and password under **WLAN & Uhrzeit**, the schedule and the strikes, then **Speichern**. The
+   board restarts and joins the WiFi.
+
+## Daily operation
+
+Switching on rings the greeting (**Beim Einschalten**, 0 keeps it silent). Each wake-up then runs the same sequence:
+
+1. Join the WiFi and set the clock by NTP.
+2. Keep WiFi on for 30 s. The settings page is at `http://bell-tower.local` (or the board's IP). A browser that
+   opens the page keeps WiFi on until 2 min after its last request or until **Fertig, jetzt schlafen**.
+3. Switch WiFi off, wait for the slot, ring, and deep sleep until shortly before the next slot.
+
+The board wakes 60 s plus 1.5 % of the sleep time before each slot. It measures how fast its sleep timer runs against
+NTP and corrects later sleeps for it. Without WiFi it continues on its own clock and resynchronises at the next wake.
+
+## Settings
+
+| Section | Setting | Meaning |
+|---|---|---|
+| Läuteplan | Läuten alle | slots every 15, 30 or 60 min |
+| | Von – bis Uhr | ringing hours, e.g. 8 and 21; a window across midnight (20 and 6) works; equal values ring all day |
+| | Wochentage | days that ring |
+| Schläge | Volle Stunde | strike the hour of the day (1–12) or a fixed count |
+| | Halbe Stunde, Viertel und Dreiviertel | strikes at :30 and at :15/:45; 0 keeps the slot silent |
+| | Beim Einschalten | greeting strikes after switching on |
+| Ruhezeiten | Ruhezeit 1–3 | from–to times with weekdays in which the timer stays silent; they may cross midnight; no weekdays switches one off |
+| Weckglocke | Wecker 1–2 | time, strikes (1–60) and weekdays; rings at its exact minute, also in quiet times, and replaces a timer slot at the same minute |
+| Glockenschwung | Ein Schwung | time for the bell to swing from one side to the other (400–4000 ms) |
+| | Seite A / Ruhelage / Seite B | servo pulse widths for the crank's two dead points and for the bell hanging straight |
+| WLAN & Uhrzeit | | WiFi, POSIX time zone, NTP server, host name |
+
+## Calibrating the crank
+
+Fit the crank on the servo spline so that it points straight up (towards the top of the tower) at the servo's middle
+position; the bell then hangs straight. Under **Glockenschwung** the buttons **Seite A**, **Ruhelage** and **Seite B**
+move the crank to the stored pulse widths. Adjust them until the bell reaches its full swing on both sides without the
+servo straining, and hangs straight at **Ruhelage**. **Glocke läuten** tests a sequence.
+
+## Reset
+
+- **Werkseinstellungen** on the settings page, or
+- switch the tower on and off five times, each time within 4 s of switching on.
+
+Both erase the settings; the board opens `Glockenturm-Einrichtung` again.
