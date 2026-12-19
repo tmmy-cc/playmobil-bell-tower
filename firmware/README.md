@@ -1,7 +1,7 @@
 # Bell tower controller
 
 Firmware for a Wemos D1 mini that rings the Playmobil bell tower on a schedule. An unmodified SG90 servo turns the
-crank back and forth between its two dead points (about 176°), which swings the bell ±30° so the clapper strikes on
+crank back and forth between its two dead points (about 170°), which swings the bell ±44° so the clapper strikes on
 each side, and lets it hang straight at rest. The time comes from NTP; between rings the board is in deep sleep and a
 2N7002 cuts the servo's power. The settings page is German, in a church look.
 

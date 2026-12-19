@@ -17,8 +17,8 @@ the bell and its yoke show in the arch windows.
 | `BatteryLid.stl` | battery lid with hooks and snap catch | PETG |
 | `WindowFloor.stl` | floor at sill height; enclosed compartment for the D1 mini and the switch | PLA |
 | `InsetFrame.stl` | corner columns, top ring with axle bearings and servo bracket | PLA |
-| `Yoke.stl`, `Crank.stl`, `Rod.stl` | crank-rocker linkage that swings the bell ±30° | PETG |
-| `Pin_Crank.stl`, `Pin_Rocker.stl` | split snap pins for the linkage; the barb springs open behind the rod, the crank pin head is keyed against the crank hub | PETG, 100 % infill |
+| `Yoke.stl`, `Crank.stl`, `Rod.stl` | crank-rocker linkage that swings the bell ±44° | PETG |
+| `Pin_Crank.stl`, `Pin_Rocker.stl` | split snap pins for the linkage; the barb springs open behind the rod | PETG, 100 % infill |
 | `Spacer_L.stl`, `Spacer_R.stl`, `BellPin.stl` | spacers on the axle, bell pin | PETG |
 | `Tower_Fit_Ring.stl` | test ring for the fit between the inset and the panels | PLA |
 
