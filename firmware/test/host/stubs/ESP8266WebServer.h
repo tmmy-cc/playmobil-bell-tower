@@ -16,10 +16,17 @@ enum HTTPMethod { HTTP_GET, HTTP_POST };
 /// Everything the server sent, in order.
 inline std::string recorded_page;
 
+class WiFiClient;
+
 /// Records the page that the "/" handler produces on the first handleClient() call.
 class ESP8266WebServer {
   public:
-    using Handler = void (*)();
+    using Handler             = void (*)();
+    using ContentTypeFunction = String (*)(String const&);
+    enum ClientFuture { CLIENT_REQUEST_CAN_CONTINUE, CLIENT_REQUEST_IS_HANDLED };
+
+    template<typename Hook>
+    void addHook(Hook) {}
 
     explicit ESP8266WebServer(int) {}
 

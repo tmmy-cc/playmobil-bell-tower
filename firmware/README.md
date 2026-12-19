@@ -25,11 +25,18 @@ moving. If the servo runs weakly or the board resets on a ring, put a second 2N7
 ```sh
 nix develop            # or direnv: `direnv allow`
 pio run                # build
-pio run -t upload      # flash over USB
-pio device monitor     # serial log at 115200 baud
+pio run -e d1_mini -t upload       # flash over USB
+pio run -e d1_mini_ota -t upload   # flash over WiFi
+pio device monitor                 # serial log at 115200 baud
 ```
 
 On some D1 mini boards the `D0`–`RST` wire stops USB flashing; remove it while flashing.
+
+Over WiFi the board takes an update while it is awake: in the 30 s after a wake-up or while the settings page is
+open. `d1_mini_ota` uploads to `bell-tower.local` with espota. In the browser, **Firmware aktualisieren** under
+**Sakristei** opens `/update`, which takes `.pio/build/d1_mini/firmware.bin`. Both ask for a password when
+`BELL_TOWER_OTA_PASSWORD` is set in the environment at build time (user `admin` on `/update`); otherwise they are open
+to everyone in the WiFi. The setup hotspot does not offer updates.
 
 Host checks:
 

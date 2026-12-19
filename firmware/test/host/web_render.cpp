@@ -36,6 +36,11 @@ void delay(uint32_t ms) {
 void pinMode(int, int) {}
 void digitalWrite(int, int) {}
 
+namespace bell_tower::ota {
+void begin(ESP8266WebServer&, char const*) {}
+void handle() {}
+} // namespace bell_tower::ota
+
 namespace bell_tower {
 void begin_drive() {}
 void ring(Config const&, uint8_t) {}

@@ -18,6 +18,7 @@
 #include <ESP8266mDNS.h>
 
 #include "bell_drive.h"
+#include "ota.h"
 #include "schedule.h"
 
 namespace bell_tower::web {
@@ -383,7 +384,8 @@ void send_vestry() {
                "<form method=\"post\" action=\"/sleep\"><button class=\"button button-quiet\" type=\"submit\">"
                "Fertig, jetzt schlafen</button></form>"
                "<form method=\"post\" action=\"/reset\" onsubmit=\"return confirm('Alle Einstellungen löschen?')\">"
-               "<button class=\"button button-danger\" type=\"submit\">Werkseinstellungen</button></form></div>"
+               "<button class=\"button button-danger\" type=\"submit\">Werkseinstellungen</button></form>"
+               "<a class=\"button button-quiet\" href=\"/update\">Firmware aktualisieren</a></div>"
                "<p class=\"hint\">Fünfmal kurz ein- und ausschalten setzt den Turm ebenfalls zurück.</p></section>");
 }
 
@@ -565,6 +567,11 @@ void register_routes() {
     server.on("/sleep", HTTP_POST, handle_sleep);
     server.on("/reset", HTTP_POST, handle_reset);
     server.onNotFound(handle_not_found);
+    // Every request keeps the board awake, the firmware upload page included.
+    server.addHook([](String const&, String const&, WiFiClient*, ESP8266WebServer::ContentTypeFunction) {
+        touch();
+        return ESP8266WebServer::CLIENT_REQUEST_CAN_CONTINUE;
+    });
     routes_registered = true;
 }
 
@@ -586,6 +593,9 @@ Outcome serve(Config& config, Mode mode, uint32_t wait_for_client_ms, uint32_t c
         MDNS.addService("http", "tcp", 80);
     }
     register_routes();
+    if(mode == Mode::Station) {
+        ota::begin(server, config.hostname);
+    }
     server.begin();
 
     uint32_t const start   = millis();
@@ -596,6 +606,7 @@ Outcome serve(Config& config, Mode mode, uint32_t wait_for_client_ms, uint32_t c
             dns.processNextRequest();
         } else {
             MDNS.update();
+            ota::handle();
         }
         if(restart_requested) {
             outcome = Outcome::RestartRequested;
