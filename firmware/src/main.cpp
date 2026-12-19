@@ -3,7 +3,10 @@
 //
 
 #include <algorithm>
+#include <cstdarg>
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <ctime>
 #include <sys/time.h>
 #include <tuple>
@@ -56,6 +59,18 @@ struct RtcState {
 
 RtcState rtc_state{rtc_magic, 0, 0, 1.0f};
 
+void log_line(char const* format, ...) __attribute__((format(printf, 1, 2)));
+
+// Serial log at 115200 baud, one tagged line per step of the wake cycle.
+void log_line(char const* format, ...) {
+    char    line[160];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(line, sizeof(line), format, args);
+    va_end(args);
+    Serial.printf("[bell] %lu ms %s\n", static_cast<unsigned long>(millis()), line);
+}
+
 void load_rtc_state() {
     RtcState stored{};
     if(ESP.rtcUserMemoryRead(0, reinterpret_cast<uint32_t*>(&stored), sizeof(stored)) && stored.magic == rtc_magic &&
@@ -103,21 +118,27 @@ bool connect_and_sync(Config const& config) {
     WiFi.mode(WIFI_STA);
     WiFi.hostname(config.hostname);
     WiFi.begin(config.wifi_ssid, config.wifi_password);
+    log_line("wifi: joining '%s' (password %u characters)", config.wifi_ssid,
+             static_cast<unsigned>(std::strlen(config.wifi_password)));
     uint32_t const start = millis();
     while(WiFi.status() != WL_CONNECTED) {
         if(millis() - start > wifi_timeout_ms) {
+            log_line("wifi: no connection, status %d", static_cast<int>(WiFi.status()));
             return false;
         }
         delay(50);
     }
+    log_line("wifi: connected, ip %s, rssi %d dBm", WiFi.localIP().toString().c_str(), WiFi.RSSI());
     configTime(config.timezone, config.ntp_server);
     uint32_t const ntp_start = millis();
     while(time(nullptr) < valid_epoch) {
         if(millis() - ntp_start > ntp_timeout_ms) {
+            log_line("ntp: no answer from %s", config.ntp_server);
             return false;
         }
         delay(50);
     }
+    log_line("ntp: clock set");
     return true;
 }
 
@@ -134,6 +155,8 @@ void wifi_off() {
     rtc_state.sleep_start_epoch = static_cast<uint32_t>(now);
     rtc_state.planned_s         = static_cast<uint32_t>(seconds);
     store_rtc_state();
+    log_line("sleep: %ld s", static_cast<long>(seconds));
+    Serial.flush();
     // The timer runs at `rate`; asking for seconds / rate makes the real sleep last `seconds`.
     auto const requested_us = static_cast<uint64_t>(static_cast<float>(seconds) / rtc_state.rate * 1e6f);
     ESP.deepSleep(requested_us, WAKE_RF_DEFAULT);
@@ -162,6 +185,7 @@ void wifi_off() {
         while(time(nullptr) < event->at) {
             delay(100);
         }
+        log_line("ring: %u strikes", static_cast<unsigned>(event->strikes));
         bell_tower::ring(config, event->strikes);
         after = event->at;
     }
@@ -200,11 +224,14 @@ void setup() {
 
     auto const loaded = bell_tower::load_config();
     bool const woke   = ESP.getResetInfoPtr()->reason == REASON_DEEP_SLEEP_AWAKE;
+    log_line("boot: %s, settings %s", ESP.getResetReason().c_str(),
+             !loaded ? "missing" : (bell_tower::has_wifi(*loaded) ? "loaded" : "without wifi"));
     if(!woke) {
         greet_and_count_power_cycles(loaded ? *loaded : bell_tower::default_config());
     }
 
     if(!loaded || !bell_tower::has_wifi(*loaded)) {
+        log_line("web: setup portal until saved");
         run_first_setup(loaded ? *loaded : bell_tower::default_config());
     }
     Config config = *loaded;
@@ -214,11 +241,17 @@ void setup() {
         if(woke) {
             learn_sleep_rate(time(nullptr));
         }
-        if(web::serve(config, web::Mode::Station, client_wait_ms, client_idle_ms) == web::Outcome::RestartRequested) {
+        log_line("web: http://%s.local for %lu s", config.hostname, static_cast<unsigned long>(client_wait_ms / 1000));
+        auto const outcome = web::serve(config, web::Mode::Station, client_wait_ms, client_idle_ms);
+        log_line("web: closed (%s)", outcome == web::Outcome::NoClient     ? "no client"
+                                     : outcome == web::Outcome::ClientDone ? "client done"
+                                                                           : "restart");
+        if(outcome == web::Outcome::RestartRequested) {
             ESP.restart();
         }
     } else if(!woke) {
         // A wrong password or a moved router: offer the setup portal for a while.
+        log_line("web: setup portal for %lu s", static_cast<unsigned long>(setup_retry_ms / 1000));
         wifi_off();
         if(web::serve(config, web::Mode::SetupPortal, setup_retry_ms, client_idle_ms) ==
            web::Outcome::RestartRequested) {
