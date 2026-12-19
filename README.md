@@ -18,15 +18,15 @@ the bell and its yoke show in the arch windows.
 | `WindowFloor.stl` | floor at sill height; enclosed compartment for the D1 mini and the switch | PLA |
 | `InsetFrame.stl` | corner columns, top ring with axle bearings and servo bracket | PLA |
 | `Yoke.stl`, `Crank.stl`, `Rod.stl` | crank-rocker linkage that swings the bell ±30° | PETG |
-| `Spacer_L.stl`, `Spacer_R.stl`, `Cap_Crank.stl`, `Cap_Rocker.stl`, `BellPin.stl` | spacers on the axle, caps on the steel pins, bell pin | PETG |
+| `Pin_Crank.stl`, `Pin_Rocker.stl` | split snap pins for the linkage; the barb springs open behind the rod, the crank pin head is keyed against the crank hub | PETG, 100 % infill |
+| `Spacer_L.stl`, `Spacer_R.stl`, `BellPin.stl` | spacers on the axle, bell pin | PETG |
 | `Tower_Fit_Ring.stl` | test ring for the fit between the inset and the panels | PLA |
 
-`cad/playmobil-bell-tower.sc` uses Ø3 mm steel pins with printed caps at the linkage joints;
-`cad/playmobil-bell-tower-printed-pins.sc` uses printed pins with C-clips instead.
+The design is `cad/playmobil-bell-tower.sc`. Free fits on Ø3 parts are Ø3.2 holes, snug fits Ø3.1.
 
 ## Hardware
 
 - SG90 servo (unmodified), Wemos D1 mini, 2N7002 FET, rocker switch with M6 bushing
 - 4 × AA NiMH cells and AA contact plates (28 × 12 mm, dimple and spring)
-- Ø3 mm steel rod: axle 59.2 mm, two pins 5.7 mm
+- Ø3 mm steel rod: axle 59.2 mm
 - the servo's own mounting screws and horn screw
