@@ -14,9 +14,14 @@ namespace bell_tower {
 namespace {
 
 constexpr uint32_t config_magic   = 0xB311C0DE;
-constexpr uint16_t config_version = 2;
-constexpr size_t   cycle_offset   = sizeof(Config);
-constexpr size_t   storage_size   = sizeof(Config) + 4;
+constexpr uint16_t config_version = 3;
+// Version 2 ended with the alarms; its checksum sat where rest_pause_ms starts, rounded up to 4 bytes.
+constexpr uint16_t v2_version = 2;
+constexpr size_t   v2_checksum_offset =
+    (offsetof(Config, rest_pause_ms) + alignof(uint32_t) - 1) / alignof(uint32_t) * alignof(uint32_t);
+constexpr uint16_t default_rest_pause_ms = 300;
+constexpr size_t   cycle_offset          = sizeof(Config);
+constexpr size_t   storage_size          = sizeof(Config) + 4;
 
 uint32_t fnv1a(uint8_t const* data, size_t size) {
     uint32_t hash = 2166136261u;
@@ -74,6 +79,7 @@ Config default_config() {
     config.pulse_side_a_us = 550;
     config.pulse_side_b_us = 2450;
     config.pulse_rest_us   = 1500;
+    config.rest_pause_ms   = default_rest_pause_ms;
     return config;
 }
 
@@ -109,7 +115,8 @@ void sanitize(Config& config) {
         alarm.minute %= 60;
         alarm.strikes = std::clamp<uint8_t>(alarm.strikes, 1, max_alarm_strikes);
     }
-    config.half_swing_ms   = std::clamp<uint16_t>(config.half_swing_ms, 400, 4000);
+    config.half_swing_ms   = std::clamp<uint16_t>(config.half_swing_ms, min_half_swing_ms, max_half_swing_ms);
+    config.rest_pause_ms   = std::min(config.rest_pause_ms, max_rest_pause_ms);
     config.pulse_side_a_us = std::clamp<uint16_t>(config.pulse_side_a_us, 400, 2600);
     config.pulse_side_b_us = std::clamp<uint16_t>(config.pulse_side_b_us, 400, 2600);
     config.pulse_rest_us   = std::clamp<uint16_t>(config.pulse_rest_us, 400, 2600);
@@ -121,7 +128,18 @@ void sanitize(Config& config) {
 std::optional<Config> load_config() {
     Config config{};
     EEPROM.get(0, config);
-    if(config.magic != config_magic || config.version != config_version || config.checksum != checksum_of(config)) {
+    if(config.magic != config_magic) {
+        return std::nullopt;
+    }
+    if(config.version == v2_version) {
+        // Keeps version 2 settings; the next save writes them as version 3.
+        uint32_t v2_checksum = 0;
+        EEPROM.get(v2_checksum_offset, v2_checksum);
+        if(v2_checksum != fnv1a(reinterpret_cast<uint8_t const*>(&config), v2_checksum_offset)) {
+            return std::nullopt;
+        }
+        config.rest_pause_ms = default_rest_pause_ms;
+    } else if(config.version != config_version || config.checksum != checksum_of(config)) {
         return std::nullopt;
     }
     sanitize(config);

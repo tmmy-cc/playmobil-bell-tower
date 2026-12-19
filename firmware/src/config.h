@@ -13,10 +13,13 @@
 
 namespace bell_tower {
 
-constexpr size_t  quiet_period_count = 3;
-constexpr size_t  alarm_count        = 2;
-constexpr uint8_t max_strikes        = 12;
-constexpr uint8_t max_alarm_strikes  = 60;
+constexpr size_t   quiet_period_count = 3;
+constexpr size_t   alarm_count        = 2;
+constexpr uint8_t  max_strikes        = 12;
+constexpr uint8_t  max_alarm_strikes  = 60;
+constexpr uint16_t min_half_swing_ms  = 300; ///< about the SG90's top speed for the 170 deg crank travel
+constexpr uint16_t max_half_swing_ms  = 4000;
+constexpr uint16_t max_rest_pause_ms  = 2000;
 
 enum class HourStrikes : uint8_t { Fixed = 0, HourOfDay = 1 };
 
@@ -60,6 +63,7 @@ struct Config {
     uint16_t                                    pulse_rest_us; ///< servo pulse with the bell hanging straight
     std::array<QuietPeriod, quiet_period_count> quiet_periods;
     std::array<Alarm, alarm_count>              alarms;
+    uint16_t                                    rest_pause_ms; ///< hold at rest after each strike
     uint32_t                                    checksum;
 };
 

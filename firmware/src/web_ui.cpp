@@ -350,7 +350,8 @@ void send_alarms(Config const& config) {
 
 void send_swing(Config const& config) {
     send_chunk("<details class=\"panel\"><summary><h2 class=\"panel-title\">Glockenschwung</h2></summary>");
-    send_number("Ein Schwung (ms)", "half_swing_ms", config.half_swing_ms, 400, 4000);
+    send_number("Ein Schwung (ms)", "half_swing_ms", config.half_swing_ms, min_half_swing_ms, max_half_swing_ms);
+    send_number("Pause in Ruhelage (ms)", "rest_pause_ms", config.rest_pause_ms, 0, max_rest_pause_ms);
     send_number("Seite A (µs)", "pulse_a", config.pulse_side_a_us, 400, 2600);
     send_number("Ruhelage (µs)", "pulse_rest", config.pulse_rest_us, 400, 2600);
     send_number("Seite B (µs)", "pulse_b", config.pulse_side_b_us, 400, 2600);
@@ -498,6 +499,7 @@ void handle_save() {
     updated.pulse_side_a_us  = static_cast<uint16_t>(arg_number("pulse_a", updated.pulse_side_a_us));
     updated.pulse_side_b_us  = static_cast<uint16_t>(arg_number("pulse_b", updated.pulse_side_b_us));
     updated.pulse_rest_us    = static_cast<uint16_t>(arg_number("pulse_rest", updated.pulse_rest_us));
+    updated.rest_pause_ms    = static_cast<uint16_t>(arg_number("rest_pause_ms", updated.rest_pause_ms));
     read_quiet_periods(updated);
     read_alarms(updated);
     sanitize(updated);

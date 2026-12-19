@@ -1,8 +1,8 @@
 # Bell tower controller
 
 Firmware for a Wemos D1 mini that rings the Playmobil bell tower on a schedule. An unmodified SG90 servo turns the
-crank back and forth between its two dead points (about 170°), which swings the bell ±44° so the clapper strikes on
-each side, and lets it hang straight at rest. The time comes from NTP; between rings the board is in deep sleep and a
+crank from its middle position to one of its two dead points (about 170° apart) and back, alternating sides. Each
+strike swings the bell to ±44°, where the clapper hits the rim, and the bell pauses hanging straight between strikes. The time comes from NTP; between rings the board is in deep sleep and a
 2N7002 cuts the servo's power. The settings page is German, in a church look.
 
 ## Wiring
@@ -43,6 +43,8 @@ Host checks:
 ```sh
 # schedule
 c++ -std=c++17 -I src test/host/schedule_test.cpp src/schedule.cpp -o .pio/schedule_test && .pio/schedule_test
+# stored settings, including those of older firmware versions
+c++ -std=c++17 -I test/host/stubs -I src test/host/config_test.cpp src/config.cpp -o .pio/config_test && .pio/config_test
 # settings page, rendered to .pio/page.html (add `portal` for the setup page)
 c++ -std=c++17 -I test/host/stubs -I src test/host/web_render.cpp src/web_ui.cpp src/config.cpp src/schedule.cpp \
     -o .pio/web_render && .pio/web_render .pio/page.html
@@ -81,7 +83,8 @@ NTP and corrects later sleeps for it. Without WiFi it continues on its own clock
 | | Beim Einschalten | greeting strikes after switching on |
 | Ruhezeiten | Ruhezeit 1–3 | from–to times with weekdays in which the timer stays silent; they may cross midnight; no weekdays switches one off |
 | Weckglocke | Wecker 1–2 | time, strikes (1–60) and weekdays; rings at its exact minute, also in quiet times, and replaces a timer slot at the same minute |
-| Glockenschwung | Ein Schwung | time for the bell to swing from one side to the other (400–4000 ms) |
+| Glockenschwung | Ein Schwung | time for the bell to swing from one side to the other (300–4000 ms); each strike swings from rest to a side and back in half this time |
+| | Pause in Ruhelage | hold with the bell hanging straight after each strike (0–2000 ms) |
 | | Seite A / Ruhelage / Seite B | servo pulse widths for the crank's two dead points and for the bell hanging straight |
 | WLAN & Uhrzeit | | WiFi, POSIX time zone, NTP server, host name |
 
