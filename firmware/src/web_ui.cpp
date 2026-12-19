@@ -371,8 +371,9 @@ void send_network(Config const& config) {
     send_chunk("<details class=\"panel\"%s><summary><h2 class=\"panel-title\">WLAN &amp; Uhrzeit</h2></summary>",
                active_mode == Mode::SetupPortal ? " open" : "");
     send_text("WLAN-Name", "wifi_ssid", config.wifi_ssid);
+    // new-password stops browsers from filling in a saved password, which would replace the WiFi password on save.
     send_chunk("<label class=\"field\">Passwort<input type=\"password\" name=\"wifi_password\" "
-               "placeholder=\"unverändert\"></label>");
+               "autocomplete=\"new-password\" placeholder=\"unverändert\"></label>");
     send_text("Zeitzone", "timezone", config.timezone);
     send_text("Zeitserver", "ntp_server", config.ntp_server);
     send_text("Name im Netzwerk", "hostname", config.hostname);
