@@ -1,10 +1,10 @@
 # Bell tower controller
 
-Firmware for a Wemos D1 mini that rings the Playmobil bell tower on a schedule. An unmodified SG90 servo turns the
-crank between its middle position and its two dead points (about 170° apart), which swings the bell to ±44°. The
-crank runs into each dead point at full speed, so the linkage turns the bell sharply and the clapper strikes the rim
-there; at rest it starts and stops evenly, which keeps the clapper quiet between strikes. The time comes from NTP;
-between rings the board is in deep sleep and a 2N7002 cuts the servo's power. The settings page is German, in a church look.
+Firmware for a Wemos D1 mini that rings the Playmobil bell tower on a schedule. An unmodified SG90 servo turns the crank
+between its middle position and its two dead points (about 170° apart), which swings the bell to ±44°. The crank runs
+into each dead point at full speed, so the linkage turns the bell sharply and the clapper strikes the rim there; at rest
+it starts and stops evenly, which keeps the clapper quiet between strikes. The time comes from NTP; between rings the
+board is in deep sleep and a 2N7002 cuts the servo's power. The settings page is German, in a church look.
 
 ## Wiring
 
@@ -78,6 +78,54 @@ stops an alarm for good.
 The board wakes 60 s plus 1.5 % of the sleep time before each slot. It measures how fast its sleep timer runs against
 NTP and corrects later sleeps for it. Without WiFi it continues on its own clock and resynchronises at the next wake.
 
+## Flow
+
+From switching on or waking to deep sleep:
+
+```mermaid
+flowchart TD
+    start([Switched on or woken by the sleep timer]) --> woke{Woken from deep sleep?}
+    woke -- no --> count[Count the power-on] --> fifth{Fifth power-on within 4 s each?}
+    fifth -- yes --> erase[Erase the settings] --> restart([Restart])
+    fifth -- no --> greet[Ring the greeting]
+    greet --> stored
+    woke -- yes --> stored{Settings with WiFi stored?}
+    stored -- no --> portal[Setup hotspot Glockenturm-Einrichtung until saved] --> restart
+    stored -- yes --> wifi[Join the WiFi and set the clock by NTP]
+    wifi --> synced{Clock set?}
+    synced -- yes --> page[Settings page and updates for 30 s, or 2 min after the last request]
+    page --> wifioff[WiFi off]
+    synced -- "no, after switching on" --> retry[Setup hotspot for 5 min] --> wifioff
+    synced -- "no, after a wake" --> wifioff
+    wifioff --> clock{Clock known?}
+    clock -- "no" --> short[Deep sleep 15 min] --> start
+    clock -- yes --> next[Find the next slot or alarm]
+    next --> far{More than 10 min away?}
+    far -- yes --> sleep[Deep sleep until 60 s plus 1.5 % before it] --> start
+    far -- no --> wait[Wait for its minute] --> kind{Alarm?}
+    kind -- yes --> alarm[Ring the alarm bursts] --> next
+    kind -- no --> chime[Ring the chime] --> next
+```
+
+What a ring does:
+
+```mermaid
+flowchart TD
+    chime([Timer slot]) --> quarters[Strike the quarters: 1 at :15, 2 at :30, 3 at :45, 4 at :00]
+    quarters --> full{Full hour?}
+    full -- no --> done([Back at rest, servo off])
+    full -- yes --> gap[Pause 1.5 s] --> hours[Strike the hour of the day, 1 to 12] --> done
+    alarm([Alarm]) --> burst[Four quick strikes, 100 ms at rest after each] --> quiet[Quiet 1 s]
+    quiet --> more{Bursts left, or 0 bursts set?}
+    more -- yes --> burst
+    more -- no --> done
+```
+
+Each strike moves the crank from rest to a side, speeding up so that it runs into the dead point at full speed and the
+bell turns sharply, and back to rest, slowing down so that the clapper stays quiet. The sides alternate: Seite A,
+Seite B, Seite A. With **Pause in Ruhelage** 0 the bell swings from side to side instead and only starts and ends at
+rest.
+
 ## Settings
 
 | Section | Setting | Meaning |
@@ -102,6 +150,10 @@ straight. For each side, change the pulse width in steps of about 30 µs towards
 tilts further with each step until the crank reaches its dead point, then tilts back. Store the value where it tilted
 furthest. Short of the dead point the bell stops below the angle at which the clapper reaches the rim and turns softly,
 and the clapper stays quiet. **Glocke läuten** tests a sequence.
+
+A servo ignores pulse widths outside its own range: the crank then does not move at all on that button, and during a
+ring it stops where the range ends. The range differs from servo to servo; the SG90 in the tower ends at about 500 and
+2300 µs.
 
 ## Reset
 

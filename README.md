@@ -4,10 +4,30 @@ A motorised inset for a Playmobil church tower module: an SG90 servo swings the 
 D1 mini on four NiMH cells. Everything sits inside the 89.8 mm tower module and stays hidden behind its panels; only
 the bell and its yoke show in the arch windows.
 
+| In the tower module | Without the Playmobil panels |
+|---|---|
+| ![The tower module with the inset: the bell hangs in the arch window](docs/images/tower-with-panels.png) | ![The inset without the panels: battery box, compartment with switch, frame and bell](docs/images/tower-without-panels.png) |
+
 | Directory | Content |
 |---|---|
 | [`firmware/`](firmware/README.md) | D1 mini firmware (PlatformIO, Nix flake): NTP clock, schedule with quiet times and wake-up alarms, German settings page, deep sleep |
 | [`cad/`](cad/) | SolidCraft design of the tower module, the inset and the mechanism, with the printable parts as STL files in print orientation |
+
+## Drive mechanism
+
+![The drive: the SG90 turns the crank, the rod pushes the rocker on the yoke, and the yoke swings the bell on the axle](docs/images/drive-mechanism.png)
+
+The SG90 sits in a bracket of the frame above the bell. A crank of 7 mm on its shaft drives a rod of 16.25 mm, which
+turns a rocker of 10.25 mm on the yoke. The yoke turns on the Ø3 mm steel axle and carries the bell on its pin. The
+servo sweeps the crank between its two dead points, about 170° apart, and the bell swings to ±44°; at each dead point
+the linkage turns the bell sharply and the clapper strikes. The pins snap together with printed C-clips, so the
+linkage needs no screws.
+
+## Firmware
+
+The D1 mini rings the schedule, keeps the clock by NTP and sleeps between rings; it is set up from a German settings
+page in the browser. Wiring, build, setup, the settings, the flow of a wake-up and the calibration of the crank are in
+the [firmware README](firmware/README.md).
 
 ## Printed parts
 
