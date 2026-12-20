@@ -69,10 +69,11 @@ Switching on rings the greeting (**Beim Einschalten**, 0 keeps it silent). Each 
    opens the page keeps WiFi on until 2 min after its last request or until **Fertig, jetzt schlafen**.
 3. Switch WiFi off, wait for the slot, ring, and deep sleep until shortly before the next slot.
 
-Each slot rings the quarters first: one strike at :15, two at :30, three at :45, four at the full hour. At the full
-hour a pause of 1.5 s and one strike per hour of the day (1–12) follow. **Läuten alle** chooses which slots ring.
-An alarm rings bursts of four quick strikes, each followed by 1 s of quiet. After switching on, the schedule
-continues with the next slot or alarm; one that has passed does not ring, so switching off stops an alarm for good.
+Each slot rings the quarters first: one strike at :15, two at :30, three at :45, four at the full hour. At the full hour
+a pause of 1.5 s and one strike per hour of the day (1–12) follow. **Läuten alle** chooses which slots ring. An alarm
+rings bursts of four quick strikes, each strike ending with a short stop at rest and each burst with 1 s of quiet. After
+switching on, the schedule continues with the next slot or alarm; one that has passed does not ring, so switching off
+stops an alarm for good.
 
 The board wakes 60 s plus 1.5 % of the sleep time before each slot. It measures how fast its sleep timer runs against
 NTP and corrects later sleeps for it. Without WiFi it continues on its own clock and resynchronises at the next wake.

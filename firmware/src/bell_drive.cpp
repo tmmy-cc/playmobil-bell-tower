@@ -23,6 +23,7 @@ constexpr uint32_t settle_ms                = 400;
 constexpr uint32_t group_gap_ms             = 1500; // between the quarters and the hours of a chime
 constexpr uint8_t  alarm_strikes            = 4;    // quick strikes per alarm burst
 constexpr uint32_t alarm_gap_ms             = 1000; // quiet between alarm bursts
+constexpr uint32_t alarm_rest_ms            = 100;  // short stop at rest after each quick alarm strike
 constexpr uint32_t position_speed_us_per_ms = 2;    // calibration moves: 1000 us of travel in 0.5 s
 
 // Speed profile of one crank move.
@@ -106,7 +107,7 @@ uint32_t swing_ms_of(Config const& config) {
 }
 
 void alarm_burst(Servo& servo, Config const& config) {
-    strike(servo, config, alarm_strikes, min_half_swing_ms, 0);
+    strike(servo, config, alarm_strikes, min_half_swing_ms, alarm_rest_ms);
     delay(alarm_gap_ms);
 }
 
