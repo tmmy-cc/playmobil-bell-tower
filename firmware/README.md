@@ -87,8 +87,8 @@ NTP and corrects later sleeps for it. Without WiFi it continues on its own clock
 | Schläge | Beim Einschalten | greeting strikes after switching on |
 | Ruhezeiten | Ruhezeit 1–3 | from–to times with weekdays in which the timer stays silent; they may cross midnight; no weekdays switches one off |
 | Weckglocke | Wecker 1–2 | time, bursts (0–99) and weekdays; rings at its exact minute, also in quiet times, and replaces a timer slot at the same minute. 0 bursts rings until the tower is switched off. **Weckglocke testen** rings three bursts |
-| Glockenschwung | Ein Schwung | time for a side-to-side swing at full speed (300–4000 ms); shorter strikes harder, 300 ms is about the SG90's top speed |
-| | Pause in Ruhelage | hold with the bell hanging straight after each strike (0–2000 ms); each strike then takes two swing times plus the pause. 0 swings the bell from side to side like a church bell, one strike per side |
+| Glockenschwung | Ein Schwung | time for a side-to-side swing (300–4000 ms); shorter strikes harder, 300 ms is about the SG90's top speed |
+| | Pause in Ruhelage | hold with the bell hanging straight after each strike (0–2000 ms); each strike then takes one swing time plus the pause. 0 swings the bell from side to side like a church bell, one strike per side |
 | | Seite A / Ruhelage / Seite B | servo pulse widths for the crank's two dead points and for the bell hanging straight |
 | WLAN & Uhrzeit | | WiFi, NTP server, host name; the clock runs on German time with summer time |
 

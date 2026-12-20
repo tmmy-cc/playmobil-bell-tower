@@ -72,9 +72,9 @@ void power_off(Servo& servo) {
 // The clapper strikes when the bell turns at a side. The linkage turns it sharply when the crank runs into its dead
 // point at full speed, so every move keeps full speed at the sides. At rest the crank starts and stops evenly: a jerk
 // there throws the clapper against the rim between the strikes.
-// A side-to-side swing at full speed takes swing_ms. Speeding up from rest to a side, or slowing down from a side to
-// rest, covers half that distance at half that average speed: it takes as long and meets the side at full speed.
-// Starts and ends at rest; without a rest pause the bell swings through from side to side.
+// A side-to-side swing takes swing_ms, and a move between rest and a side half of it. Speeding up from rest meets the
+// side at twice the average speed; at short swing times that is more than the servo can do, and it runs at its top
+// speed. Starts and ends at rest; without a rest pause the bell swings through from side to side.
 void strike(Servo& servo, Config const& config, uint8_t strikes, uint32_t swing_ms, uint32_t rest_pause_ms) {
     if(strikes == 0) {
         return;
@@ -83,17 +83,18 @@ void strike(Servo& servo, Config const& config, uint8_t strikes, uint32_t swing_
     auto const  side_of = [&config](uint8_t index) {
         return static_cast<float>(index % 2 == 0 ? config.pulse_side_a_us : config.pulse_side_b_us);
     };
+    uint32_t const leg_ms = swing_ms / 2;
     if(rest_pause_ms == 0) {
-        move(servo, rest, side_of(0), swing_ms, Profile::SpeedUp);
+        move(servo, rest, side_of(0), leg_ms, Profile::SpeedUp);
         for(uint8_t i = 1; i < strikes; ++i) {
             move(servo, side_of(i - 1), side_of(i), swing_ms, Profile::Steady);
         }
-        move(servo, side_of(strikes - 1), rest, swing_ms, Profile::SlowDown);
+        move(servo, side_of(strikes - 1), rest, leg_ms, Profile::SlowDown);
         return;
     }
     for(uint8_t i = 0; i < strikes; ++i) {
-        move(servo, rest, side_of(i), swing_ms, Profile::SpeedUp);
-        move(servo, side_of(i), rest, swing_ms, Profile::SlowDown);
+        move(servo, rest, side_of(i), leg_ms, Profile::SpeedUp);
+        move(servo, side_of(i), rest, leg_ms, Profile::SlowDown);
         if(i + 1 < strikes) {
             delay(rest_pause_ms);
         }
