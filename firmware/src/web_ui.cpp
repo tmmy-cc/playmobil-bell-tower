@@ -386,7 +386,6 @@ void send_network(Config const& config) {
     // new-password stops browsers from filling in a saved password, which would replace the WiFi password on save.
     send_chunk("<label class=\"field\">Passwort<input type=\"password\" name=\"wifi_password\" "
                "autocomplete=\"new-password\" placeholder=\"unverändert\"></label>");
-    send_text("Zeitzone", "timezone", config.timezone);
     send_text("Zeitserver", "ntp_server", config.ntp_server);
     send_text("Name im Netzwerk", "hostname", config.hostname);
     send_chunk("</details>");
@@ -494,7 +493,6 @@ void handle_save() {
     if(server.arg("wifi_password").length() > 0) {
         copy_arg("wifi_password", updated.wifi_password);
     }
-    copy_arg("timezone", updated.timezone);
     copy_arg("ntp_server", updated.ntp_server);
     copy_arg("hostname", updated.hostname);
     updated.interval_min     = static_cast<uint8_t>(arg_number("interval", updated.interval_min));

@@ -65,7 +65,6 @@ Config default_config() {
     Config config{};
     config.magic   = config_magic;
     config.version = config_version;
-    copy_text(config.timezone, "CET-1CEST,M3.5.0,M10.5.0/3");
     copy_text(config.ntp_server, "pool.ntp.org");
     copy_text(config.hostname, "bell-tower");
     config.interval_min     = 60;
@@ -90,7 +89,6 @@ Config default_config() {
 void sanitize(Config& config) {
     terminate(config.wifi_ssid);
     terminate(config.wifi_password);
-    terminate(config.timezone);
     terminate(config.ntp_server);
     terminate(config.hostname);
     if(config.interval_min != 15 && config.interval_min != 30) {

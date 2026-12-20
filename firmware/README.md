@@ -90,7 +90,7 @@ NTP and corrects later sleeps for it. Without WiFi it continues on its own clock
 | Glockenschwung | Ein Schwung | time for a side-to-side swing at full speed (300–4000 ms); shorter strikes harder, 300 ms is about the SG90's top speed |
 | | Pause in Ruhelage | hold with the bell hanging straight after each strike (0–2000 ms); each strike then takes two swing times plus the pause. 0 swings the bell from side to side like a church bell, one strike per side |
 | | Seite A / Ruhelage / Seite B | servo pulse widths for the crank's two dead points and for the bell hanging straight |
-| WLAN & Uhrzeit | | WiFi, POSIX time zone, NTP server, host name |
+| WLAN & Uhrzeit | | WiFi, NTP server, host name; the clock runs on German time with summer time |
 
 ## Calibrating the crank
 

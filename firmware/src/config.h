@@ -13,13 +13,15 @@
 
 namespace bell_tower {
 
-constexpr size_t   quiet_period_count = 3;
-constexpr size_t   alarm_count        = 2;
-constexpr uint8_t  max_strikes        = 12;
-constexpr uint8_t  max_alarm_bursts   = 99;
-constexpr uint16_t min_half_swing_ms  = 300; ///< the 170 deg crank travel at about the SG90's top speed
-constexpr uint16_t max_half_swing_ms  = 4000;
-constexpr uint16_t max_rest_pause_ms  = 2000;
+constexpr size_t quiet_period_count = 3;
+constexpr size_t alarm_count        = 2;
+/// German time: CET, and CEST from the last Sunday of March to the last Sunday of October.
+constexpr char     local_time_zone[] = "CET-1CEST,M3.5.0,M10.5.0/3";
+constexpr uint8_t  max_strikes       = 12;
+constexpr uint8_t  max_alarm_bursts  = 99;
+constexpr uint16_t min_half_swing_ms = 300; ///< the 170 deg crank travel at about the SG90's top speed
+constexpr uint16_t max_half_swing_ms = 4000;
+constexpr uint16_t max_rest_pause_ms = 2000;
 
 /// Time span in which the timer stays silent; it may cross midnight.
 struct QuietPeriod {
@@ -43,7 +45,7 @@ struct Config {
     uint16_t               version;
     char                   wifi_ssid[33];
     char                   wifi_password[65];
-    char                   timezone[48]; ///< POSIX TZ string
+    char                   unused_timezone[48]; ///< holds the place of the former time zone in stored settings
     char                   ntp_server[48];
     char                   hostname[24];
     uint8_t                interval_min;         ///< 15, 30 or 60

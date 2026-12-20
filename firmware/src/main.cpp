@@ -100,11 +100,11 @@ void learn_sleep_rate(time_t now) {
 }
 
 // Without NTP the clock continues from where the previous sleep should have ended.
-bool restore_clock(Config const& config) {
+bool restore_clock() {
     if(rtc_state.sleep_start_epoch == 0) {
         return false;
     }
-    setenv("TZ", config.timezone, 1);
+    setenv("TZ", bell_tower::local_time_zone, 1);
     tzset();
     timeval const restored{static_cast<time_t>(rtc_state.sleep_start_epoch + rtc_state.planned_s) +
                                static_cast<time_t>(millis() / 1000),
@@ -129,7 +129,7 @@ bool connect_and_sync(Config const& config) {
         delay(50);
     }
     log_line("wifi: connected, ip %s, rssi %d dBm", WiFi.localIP().toString().c_str(), WiFi.RSSI());
-    configTime(config.timezone, config.ntp_server);
+    configTime(bell_tower::local_time_zone, config.ntp_server);
     uint32_t const ntp_start = millis();
     while(time(nullptr) < valid_epoch) {
         if(millis() - ntp_start > ntp_timeout_ms) {
@@ -268,7 +268,7 @@ void setup() {
     }
     wifi_off();
 
-    if(!synced && !restore_clock(config)) {
+    if(!synced && !restore_clock()) {
         sleep_for(0, retry_sleep_s);
     }
     run_schedule(config, woke);
