@@ -96,11 +96,11 @@ NTP and corrects later sleeps for it. Without WiFi it continues on its own clock
 
 Fit the crank on the servo spline so that it points straight up (towards the top of the tower) at the servo's middle
 position; the bell then hangs straight. Under **Glockenschwung** the buttons **Seite A**, **Ruhelage** and **Seite B**
-move the crank to the stored pulse widths. **Ruhelage** is right when the bell hangs straight. For each side, change the
-pulse width in steps of about 30 µs towards the end of the servo's range: the bell tilts further with each step until
-the crank reaches its dead point, then tilts back. Store the value where it tilted furthest. Short of the dead point
-the bell stops below the angle at which the clapper reaches the rim and turns softly, and the clapper stays quiet.
-**Glocke läuten** tests a sequence.
+move the crank to the pulse widths in the fields, also before **Speichern**. **Ruhelage** is right when the bell hangs
+straight. For each side, change the pulse width in steps of about 30 µs towards the end of the servo's range: the bell
+tilts further with each step until the crank reaches its dead point, then tilts back. Store the value where it tilted
+furthest. Short of the dead point the bell stops below the angle at which the clapper reaches the rim and turns softly,
+and the clapper stays quiet. **Glocke läuten** tests a sequence.
 
 ## Reset
 

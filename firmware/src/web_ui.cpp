@@ -365,17 +365,16 @@ void send_swing(Config const& config) {
     send_number("Seite A (µs)", "pulse_a", config.pulse_side_a_us, 400, 2600);
     send_number("Ruhelage (µs)", "pulse_rest", config.pulse_rest_us, 400, 2600);
     send_number("Seite B (µs)", "pulse_b", config.pulse_side_b_us, 400, 2600);
+    // The buttons name a field; the form posts the value typed into it, so a value can be tried before saving.
     send_chunk("<div class=\"actions\">"
-               "<button class=\"button button-quiet\" type=\"submit\" formaction=\"/position\" name=\"us\" "
-               "value=\"%u\">Seite A</button>"
-               "<button class=\"button button-quiet\" type=\"submit\" formaction=\"/position\" name=\"us\" "
-               "value=\"%u\">Ruhelage</button>"
-               "<button class=\"button button-quiet\" type=\"submit\" formaction=\"/position\" name=\"us\" "
-               "value=\"%u\">Seite B</button></div>"
-               "<p class=\"hint\">Die Knöpfe fahren die gespeicherten Werte an. Bei 0 ms Pause schwingt die Glocke von "
-               "Seite zu Seite.</p></details>",
-               static_cast<unsigned>(config.pulse_side_a_us), static_cast<unsigned>(config.pulse_rest_us),
-               static_cast<unsigned>(config.pulse_side_b_us));
+               "<button class=\"button button-quiet\" type=\"submit\" formaction=\"/position\" name=\"field\" "
+               "value=\"pulse_a\">Seite A</button>"
+               "<button class=\"button button-quiet\" type=\"submit\" formaction=\"/position\" name=\"field\" "
+               "value=\"pulse_rest\">Ruhelage</button>"
+               "<button class=\"button button-quiet\" type=\"submit\" formaction=\"/position\" name=\"field\" "
+               "value=\"pulse_b\">Seite B</button></div>"
+               "<p class=\"hint\">Die Knöpfe fahren die eingetragenen Werte an, auch vor dem Speichern. Bei 0 ms Pause "
+               "schwingt die Glocke von Seite zu Seite.</p></details>");
 }
 
 void send_network(Config const& config) {
@@ -538,8 +537,14 @@ void handle_test() {
 
 void handle_position() {
     touch();
-    auto const pulse =
-        static_cast<uint16_t>(std::clamp<long>(arg_number("us", active_config->pulse_rest_us), 400, 2600));
+    // A button names the field whose typed value it moves to; "us" gives a pulse width directly.
+    String const field    = server.arg("field");
+    long const   fallback = field == "pulse_a"   ? active_config->pulse_side_a_us
+                            : field == "pulse_b" ? active_config->pulse_side_b_us
+                                                 : active_config->pulse_rest_us;
+    bool const   known    = field == "pulse_a" || field == "pulse_b" || field == "pulse_rest";
+    long const   wanted   = known ? arg_number(field.c_str(), fallback) : arg_number("us", fallback);
+    auto const   pulse    = static_cast<uint16_t>(std::clamp<long>(wanted, 400, 2600));
     hold_position(pulse, position_hold_ms);
     redirect_home();
 }
