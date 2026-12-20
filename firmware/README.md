@@ -23,27 +23,40 @@ moving. If the servo runs weakly or the board resets on a ring, put a second 2N7
 
 ## Build and flash
 
+The firmware, the host tests and the checks are Nix derivations; PlatformIO builds offline from the packages pinned in
+`nix/platformio-lock.json`.
+
 ```sh
-nix develop            # or direnv: `direnv allow`
-pio run                # build
-pio run -e d1_mini -t upload       # flash over USB
-pio run -e d1_mini_ota -t upload   # flash over WiFi
-pio device monitor                 # serial log at 115200 baud
+nix build                          # firmware image: result/firmware.bin and result/firmware.elf
+nix flake check                    # firmware, host tests (GoogleTest), clang-format and nixfmt
+nix run .#flash-usb -- [port]      # flash over USB; without a port it takes the only USB serial port
+nix run .#flash-ota -- [host]      # flash over WiFi, default host bell-tower.local
+nix run .#host-tests -- page.html  # render the settings page to look at in a browser (add `portal` for the setup page)
 ```
 
 On some D1 mini boards the `D0`–`RST` wire stops USB flashing; remove it while flashing.
 
 Over WiFi the board takes an update while it is awake: in the 30 s after a wake-up or while the settings page is
-open. `d1_mini_ota` uploads to `bell-tower.local` with espota. In the browser, **Firmware aktualisieren** under
-**Sakristei** opens `/update`, which takes `.pio/build/d1_mini/firmware.bin`. Both ask for a password when
-`BELL_TOWER_OTA_PASSWORD` is set in the environment at build time (user `admin` on `/update`); otherwise they are open
-to everyone in the WiFi. The setup hotspot does not offer updates.
+open. In the browser, **Firmware aktualisieren** under **Sakristei** opens `/update`, which takes `result/firmware.bin`.
+The image built by `nix build` leaves updates open to everyone in the WiFi. For a password, build with
+`(firmware.override { otaPassword = "…"; })`; the password then stands readable in the Nix store. `flash-ota` and
+espota take it from `BELL_TOWER_OTA_PASSWORD`, `/update` asks for user `admin` and the password. The setup hotspot
+does not offer updates.
 
-Host tests (GoogleTest) and the settings page, rendered to `.pio/page.html` (add `portal` for the setup page):
+`nix/update-platformio-lock.py` writes the lock file from the PlatformIO registry after a version change; the build
+fails instead of downloading anything that is missing from it.
+
+### Development shell
+
+`nix develop` (or direnv) is for development and debugging: it has PlatformIO, which then fetches its packages into
+`.platformio`, and the tools for the host tests.
 
 ```sh
+pio run                              # build with the packages in .platformio
+pio run -e d1_mini -t upload         # flash over USB
+pio run -e d1_mini_ota -t upload     # flash over WiFi
+pio device monitor                   # serial log at 115200 baud
 cmake -S test/host -B .pio/host && cmake --build .pio/host && ctest --test-dir .pio/host
-.pio/host/render_page .pio/page.html
 ```
 
 The page design is in `mockup/index.html`.
