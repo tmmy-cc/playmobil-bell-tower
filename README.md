@@ -50,3 +50,9 @@ The design is `cad/playmobil-bell-tower.sc`. Free fits on Ø3 parts are Ø3.2 ho
 - 4 × AA NiMH cells and AA contact plates (28 × 12 mm, dimple and spring)
 - Ø3 mm steel rod: axle 59.2 mm
 - the servo's own mounting screws and horn screw
+
+## Licence
+
+The firmware in [`firmware/`](firmware/) is under the [MIT licence](LICENSE). The design, the STL files in
+[`cad/`](cad/), the pictures in [`docs/`](docs/) and the documentation are under
+[CC BY 4.0](LICENSE-CC-BY-4.0). Playmobil is a trademark of geobra Brandstätter; this project is not affiliated with it.
