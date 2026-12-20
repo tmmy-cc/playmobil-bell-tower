@@ -44,6 +44,7 @@ void handle() {}
 namespace bell_tower {
 void begin_drive() {}
 void ring(Config const&, uint8_t) {}
+void ring_alarm(Config const&, uint8_t) {}
 void hold_position(uint16_t, uint32_t) {}
 } // namespace bell_tower
 

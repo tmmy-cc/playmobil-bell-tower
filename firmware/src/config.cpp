@@ -14,7 +14,9 @@ namespace bell_tower {
 namespace {
 
 constexpr uint32_t config_magic   = 0xB311C0DE;
-constexpr uint16_t config_version = 3;
+constexpr uint16_t config_version = 4;
+// Version 3 has the layout of version 4; its alarms held a strike count where version 4 holds the bursts.
+constexpr uint16_t v3_version = 3;
 // Version 2 ended with the alarms; its checksum sat where rest_pause_ms starts, rounded up to 4 bytes.
 constexpr uint16_t v2_version = 2;
 constexpr size_t   v2_checksum_offset =
@@ -47,6 +49,12 @@ void terminate(char (&text)[N]) {
     text[N - 1] = '\0';
 }
 
+void clear_alarm_bursts(Config& config) {
+    for(auto& alarm : config.alarms) {
+        alarm.bursts = 0;
+    }
+}
+
 } // namespace
 
 void begin_storage() {
@@ -64,16 +72,12 @@ Config default_config() {
     config.start_hour       = 8;
     config.end_hour         = 21;
     config.weekdays         = 0x7F;
-    config.hour_strikes     = HourStrikes::HourOfDay;
-    config.hour_count       = 3;
-    config.half_count       = 1;
-    config.quarter_count    = 0;
     config.greeting_strikes = 3;
     for(auto& period : config.quiet_periods) {
         period = QuietPeriod{0, 12, 30, 14, 30};
     }
     for(auto& alarm : config.alarms) {
-        alarm = Alarm{0, 7, 0, 20};
+        alarm = Alarm{0, 7, 0, 0};
     }
     config.half_swing_ms   = 400;
     config.pulse_side_a_us = 550;
@@ -95,12 +99,6 @@ void sanitize(Config& config) {
     config.start_hour %= 24;
     config.end_hour %= 24;
     config.weekdays &= 0x7F;
-    if(config.hour_strikes != HourStrikes::HourOfDay) {
-        config.hour_strikes = HourStrikes::Fixed;
-    }
-    config.hour_count       = std::min(config.hour_count, max_strikes);
-    config.half_count       = std::min(config.half_count, max_strikes);
-    config.quarter_count    = std::min(config.quarter_count, max_strikes);
     config.greeting_strikes = std::min(config.greeting_strikes, max_strikes);
     for(auto& period : config.quiet_periods) {
         period.weekdays &= 0x7F;
@@ -113,7 +111,7 @@ void sanitize(Config& config) {
         alarm.weekdays &= 0x7F;
         alarm.hour %= 24;
         alarm.minute %= 60;
-        alarm.strikes = std::clamp<uint8_t>(alarm.strikes, 1, max_alarm_strikes);
+        alarm.bursts = std::min(alarm.bursts, max_alarm_bursts);
     }
     config.half_swing_ms   = std::clamp<uint16_t>(config.half_swing_ms, min_half_swing_ms, max_half_swing_ms);
     config.rest_pause_ms   = std::min(config.rest_pause_ms, max_rest_pause_ms);
@@ -131,14 +129,17 @@ std::optional<Config> load_config() {
     if(config.magic != config_magic) {
         return std::nullopt;
     }
+    // Older settings are kept; the next save writes them as the current version.
     if(config.version == v2_version) {
-        // Keeps version 2 settings; the next save writes them as version 3.
         uint32_t v2_checksum = 0;
         EEPROM.get(v2_checksum_offset, v2_checksum);
         if(v2_checksum != fnv1a(reinterpret_cast<uint8_t const*>(&config), v2_checksum_offset)) {
             return std::nullopt;
         }
         config.rest_pause_ms = default_rest_pause_ms;
+        clear_alarm_bursts(config);
+    } else if(config.version == v3_version && config.checksum == checksum_of(config)) {
+        clear_alarm_bursts(config);
     } else if(config.version != config_version || config.checksum != checksum_of(config)) {
         return std::nullopt;
     }

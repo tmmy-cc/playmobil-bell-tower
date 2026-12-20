@@ -29,7 +29,7 @@ struct ConfigV2 {
     uint8_t                                     start_hour;
     uint8_t                                     end_hour;
     uint8_t                                     weekdays;
-    HourStrikes                                 hour_strikes;
+    uint8_t                                     hour_strikes;
     uint8_t                                     hour_count;
     uint8_t                                     half_count;
     uint8_t                                     quarter_count;
@@ -94,8 +94,9 @@ void test_v2_settings_carry_over() {
     check(std::strcmp(loaded->wifi_password, "geheim-123") == 0, "wifi password kept");
     check(loaded->interval_min == 30 && loaded->start_hour == 9 && loaded->end_hour == 20, "schedule kept");
     check(loaded->half_swing_ms == 700 && loaded->pulse_rest_us == 1490, "swing kept");
-    check(loaded->alarms[1].hour == 6 && loaded->alarms[1].minute == 45 && loaded->alarms[1].strikes == 12,
+    check(loaded->alarms[1].weekdays == 0x02 && loaded->alarms[1].hour == 6 && loaded->alarms[1].minute == 45,
           "alarm kept");
+    check(loaded->alarms[1].bursts == 0, "old strike count becomes an endless alarm");
     check(loaded->rest_pause_ms == 300, "rest pause gets its default");
 }
 
@@ -106,22 +107,44 @@ void test_damaged_v2_settings_are_dropped() {
     check(!load_config().has_value(), "damaged version 2 settings are dropped");
 }
 
-void test_v3_round_trip() {
+void test_v3_settings_carry_over() {
+    // Version 3 has the current layout; its alarm byte held a strike count.
     Config config = default_config();
     std::strcpy(config.wifi_ssid, "Netz");
-    config.rest_pause_ms = 850;
+    config.rest_pause_ms = 450;
+    config.alarms[0]     = Alarm{0x7F, 6, 30, 20};
+    config.version       = 3;
+    config.checksum      = fnv1a(reinterpret_cast<uint8_t const*>(&config), offsetof(Config, checksum));
+    EEPROM.put(0, config);
+    auto const loaded = load_config();
+    check(loaded.has_value(), "version 3 settings load");
+    if(!loaded) {
+        return;
+    }
+    check(std::strcmp(loaded->wifi_ssid, "Netz") == 0 && loaded->rest_pause_ms == 450, "version 3 settings kept");
+    check(loaded->alarms[0].hour == 6 && loaded->alarms[0].bursts == 0, "version 3 strike count becomes endless");
+}
+
+void test_round_trip() {
+    Config config = default_config();
+    std::strcpy(config.wifi_ssid, "Netz");
+    config.rest_pause_ms    = 850;
+    config.alarms[1].bursts = 7;
     save_config(config);
     auto const loaded = load_config();
-    check(loaded.has_value() && loaded->rest_pause_ms == 850, "version 3 settings round trip");
+    check(loaded.has_value() && loaded->rest_pause_ms == 850 && loaded->alarms[1].bursts == 7,
+          "current settings round trip");
 }
 
 void test_limits() {
-    Config config        = default_config();
-    config.half_swing_ms = 100;
-    config.rest_pause_ms = 9000;
+    Config config           = default_config();
+    config.half_swing_ms    = 100;
+    config.rest_pause_ms    = 9000;
+    config.alarms[0].bursts = 200;
     sanitize(config);
     check(config.half_swing_ms == min_half_swing_ms, "swing time clamped to the servo's speed");
     check(config.rest_pause_ms == max_rest_pause_ms, "rest pause clamped");
+    check(config.alarms[0].bursts == max_alarm_bursts, "alarm bursts clamped");
 }
 
 } // namespace
@@ -129,7 +152,8 @@ void test_limits() {
 int main() {
     test_v2_settings_carry_over();
     test_damaged_v2_settings_are_dropped();
-    test_v3_round_trip();
+    test_v3_settings_carry_over();
+    test_round_trip();
     test_limits();
     std::printf("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

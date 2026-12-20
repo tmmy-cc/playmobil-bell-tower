@@ -171,8 +171,10 @@ void wifi_off() {
     sleep_for(now, until - margin);
 }
 
-[[noreturn]] void run_schedule(Config const& config) {
-    time_t after = time(nullptr) - late_ring_tolerance_s;
+// After a wake from deep sleep a slot that passed moments ago still rings. After switching on nothing past rings: the
+// greeting has just rung, and switching off is how an alarm is stopped.
+[[noreturn]] void run_schedule(Config const& config, bool woke) {
+    time_t after = time(nullptr) - (woke ? late_ring_tolerance_s : 0);
     for(;;) {
         time_t const now   = time(nullptr);
         auto const   event = bell_tower::next_event(config, after);
@@ -185,8 +187,14 @@ void wifi_off() {
         while(time(nullptr) < event->at) {
             delay(100);
         }
-        log_line("ring: %u strikes", static_cast<unsigned>(event->strikes));
-        bell_tower::ring(config, event->strikes);
+        if(event->kind == bell_tower::EventKind::Alarm) {
+            log_line("alarm: %u bursts (0 until switched off)", static_cast<unsigned>(event->bursts));
+            bell_tower::ring_alarm(config, event->bursts);
+        } else {
+            log_line("ring: %u quarters, %u hours", static_cast<unsigned>(event->chime.quarters),
+                     static_cast<unsigned>(event->chime.hours));
+            bell_tower::ring_chime(config, event->chime.quarters, event->chime.hours);
+        }
         after = event->at;
     }
 }
@@ -263,7 +271,7 @@ void setup() {
     if(!synced && !restore_clock(config)) {
         sleep_for(0, retry_sleep_s);
     }
-    run_schedule(config);
+    run_schedule(config, woke);
 }
 
 void loop() {}

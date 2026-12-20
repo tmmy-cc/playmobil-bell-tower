@@ -57,7 +57,7 @@ The page design is in `mockup/index.html`.
 
 1. Switch on. The bell rings the greeting, then the board opens the WiFi `Glockenturm-Einrichtung`.
 2. Join it with a phone; the settings page opens (or browse to `http://192.168.4.1`).
-3. Enter the WiFi name and password under **WLAN & Uhrzeit**, the schedule and the strikes, then **Speichern**. The
+3. Enter the WiFi name and password under **WLAN & Uhrzeit** and the schedule, then **Speichern**. The
    board restarts and joins the WiFi.
 
 ## Daily operation
@@ -69,6 +69,11 @@ Switching on rings the greeting (**Beim Einschalten**, 0 keeps it silent). Each 
    opens the page keeps WiFi on until 2 min after its last request or until **Fertig, jetzt schlafen**.
 3. Switch WiFi off, wait for the slot, ring, and deep sleep until shortly before the next slot.
 
+Each slot rings the quarters first: one strike at :15, two at :30, three at :45, four at the full hour. At the full
+hour a pause of 1.5 s and one strike per hour of the day (1–12) follow. **Läuten alle** chooses which slots ring.
+An alarm rings bursts of four quick strikes, each followed by 1 s of quiet. After switching on, the schedule
+continues with the next slot or alarm; one that has passed does not ring, so switching off stops an alarm for good.
+
 The board wakes 60 s plus 1.5 % of the sleep time before each slot. It measures how fast its sleep timer runs against
 NTP and corrects later sleeps for it. Without WiFi it continues on its own clock and resynchronises at the next wake.
 
@@ -79,11 +84,9 @@ NTP and corrects later sleeps for it. Without WiFi it continues on its own clock
 | Läuteplan | Läuten alle | slots every 15, 30 or 60 min |
 | | Von – bis Uhr | ringing hours, e.g. 8 and 21; a window across midnight (20 and 6) works; equal values ring all day |
 | | Wochentage | days that ring |
-| Schläge | Volle Stunde | strike the hour of the day (1–12) or a fixed count |
-| | Halbe Stunde, Viertel und Dreiviertel | strikes at :30 and at :15/:45; 0 keeps the slot silent |
-| | Beim Einschalten | greeting strikes after switching on |
+| Schläge | Beim Einschalten | greeting strikes after switching on |
 | Ruhezeiten | Ruhezeit 1–3 | from–to times with weekdays in which the timer stays silent; they may cross midnight; no weekdays switches one off |
-| Weckglocke | Wecker 1–2 | time, strikes (1–60) and weekdays; rings at its exact minute, also in quiet times, and replaces a timer slot at the same minute |
+| Weckglocke | Wecker 1–2 | time, bursts (0–99) and weekdays; rings at its exact minute, also in quiet times, and replaces a timer slot at the same minute. 0 bursts rings until the tower is switched off. **Weckglocke testen** rings three bursts |
 | Glockenschwung | Ein Schwung | time for a side-to-side swing at full speed (300–4000 ms); shorter strikes harder, 300 ms is about the SG90's top speed |
 | | Pause in Ruhelage | hold with the bell hanging straight after each strike (0–2000 ms); each strike then takes two swing times plus the pause. 0 swings the bell from side to side like a church bell, one strike per side |
 | | Seite A / Ruhelage / Seite B | servo pulse widths for the crank's two dead points and for the bell hanging straight |

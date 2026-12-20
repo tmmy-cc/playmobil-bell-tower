@@ -325,7 +325,7 @@
                     <span class="status-label">Läutezeit</span>
                 </div>
                 <div class="status-next">
-                    <span class="status-value">15:00 · 3 Schläge</span>
+                    <span class="status-value">15:00 · 4 + 3 Schläge</span>
                     <span class="status-label">Nächstes Läuten</span>
                 </div>
             </div>
@@ -367,24 +367,10 @@
 
             <section class="panel">
                 <h2 class="panel-title">Schläge</h2>
-                <label class="field">Volle Stunde
-                    <select name="hour_strikes">
-                        <option value="hour" selected>Stundenzahl</option>
-                        <option value="fixed">feste Anzahl</option>
-                    </select>
-                </label>
-                <label class="field">Feste Anzahl
-                    <input type="number" name="hour_count" min="0" max="12" value="3">
-                </label>
-                <label class="field">Halbe Stunde
-                    <input type="number" name="half_count" min="0" max="12" value="1">
-                </label>
-                <label class="field">Viertel und Dreiviertel
-                    <input type="number" name="quarter_count" min="0" max="12" value="0">
-                </label>
                 <label class="field">Beim Einschalten
                     <input type="number" name="greeting_strikes" min="0" max="12" value="3">
                 </label>
+                <p class="hint">Erst die Viertel: ein Schlag um Viertel nach, zwei um halb, drei um Viertel vor, vier zur vollen Stunde. Zur vollen Stunde folgt nach einer Pause ein Schlag je Stunde.</p>
             </section>
 
             <section class="panel">
@@ -429,7 +415,7 @@
                     <div class="time-span">
                         <input type="time" name="a0_time" value="06:45">
                         <span>×</span>
-                        <label class="strikes"><input type="number" name="a0_strikes" min="1" max="60" value="20"> Schläge</label>
+                        <label class="strikes"><input type="number" name="a0_bursts" min="0" max="99" value="0"> Folgen</label>
                     </div>
                 </div>
                 <div class="days">
@@ -446,7 +432,7 @@
                     <div class="time-span">
                         <input type="time" name="a1_time" value="08:00">
                         <span>×</span>
-                        <label class="strikes"><input type="number" name="a1_strikes" min="1" max="60" value="12"> Schläge</label>
+                        <label class="strikes"><input type="number" name="a1_bursts" min="0" max="99" value="10"> Folgen</label>
                     </div>
                 </div>
                 <div class="days">
@@ -458,7 +444,10 @@
                     <label class="day"><input type="checkbox" name="a1d6" checked><span>Sa</span></label>
                     <label class="day"><input type="checkbox" name="a1d0" checked><span>So</span></label>
                 </div>
-                <p class="hint">Die Weckglocke läutet auch in Ruhezeiten.</p>
+                <div class="actions">
+                    <button class="button button-quiet" type="submit" formaction="/test" name="alarm" value="1">Weckglocke testen</button>
+                </div>
+                <p class="hint">Die Weckglocke läutet in kurzen Folgen, auch in Ruhezeiten. Bei 0 Folgen läutet sie, bis der Turm ausgeschaltet wird. Ein Wecker ohne Wochentage ist ausgeschaltet.</p>
             </section>
 
             <details class="panel">

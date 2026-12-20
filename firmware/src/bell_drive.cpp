@@ -12,13 +12,16 @@
 namespace bell_tower {
 namespace {
 
-constexpr uint8_t  servo_pin    = D5; // GPIO14, servo signal
-constexpr uint8_t  power_pin    = D8; // GPIO15, gate of the 2N7002 in the servo's ground lead
-constexpr uint16_t servo_min_us = 400;
-constexpr uint16_t servo_max_us = 2600;
-constexpr uint32_t power_up_ms  = 150;
-constexpr uint32_t frame_ms     = 10;
-constexpr uint32_t settle_ms    = 400;
+constexpr uint8_t  servo_pin     = D5; // GPIO14, servo signal
+constexpr uint8_t  power_pin     = D8; // GPIO15, gate of the 2N7002 in the servo's ground lead
+constexpr uint16_t servo_min_us  = 400;
+constexpr uint16_t servo_max_us  = 2600;
+constexpr uint32_t power_up_ms   = 150;
+constexpr uint32_t frame_ms      = 10;
+constexpr uint32_t settle_ms     = 400;
+constexpr uint32_t group_gap_ms  = 1500; // between the quarters and the hours of a chime
+constexpr uint8_t  alarm_strikes = 4;    // quick strikes per alarm burst
+constexpr uint32_t alarm_gap_ms  = 1000; // quiet between alarm bursts
 
 // Speed profile of one crank move.
 enum class Profile {
@@ -64,6 +67,46 @@ void power_off(Servo& servo) {
     digitalWrite(power_pin, LOW);
 }
 
+// The clapper strikes when the bell turns at a side. The linkage turns it sharply when the crank runs into its dead
+// point at full speed, so every move keeps full speed at the sides. At rest the crank starts and stops evenly: a jerk
+// there throws the clapper against the rim between the strikes.
+// A side-to-side swing at full speed takes swing_ms. Speeding up from rest to a side, or slowing down from a side to
+// rest, covers half that distance at half that average speed: it takes as long and meets the side at full speed.
+// Starts and ends at rest; without a rest pause the bell swings through from side to side.
+void strike(Servo& servo, Config const& config, uint8_t strikes, uint32_t swing_ms, uint32_t rest_pause_ms) {
+    if(strikes == 0) {
+        return;
+    }
+    float const rest    = config.pulse_rest_us;
+    auto const  side_of = [&config](uint8_t index) {
+        return static_cast<float>(index % 2 == 0 ? config.pulse_side_a_us : config.pulse_side_b_us);
+    };
+    if(rest_pause_ms == 0) {
+        move(servo, rest, side_of(0), swing_ms, Profile::SpeedUp);
+        for(uint8_t i = 1; i < strikes; ++i) {
+            move(servo, side_of(i - 1), side_of(i), swing_ms, Profile::Steady);
+        }
+        move(servo, side_of(strikes - 1), rest, swing_ms, Profile::SlowDown);
+        return;
+    }
+    for(uint8_t i = 0; i < strikes; ++i) {
+        move(servo, rest, side_of(i), swing_ms, Profile::SpeedUp);
+        move(servo, side_of(i), rest, swing_ms, Profile::SlowDown);
+        if(i + 1 < strikes) {
+            delay(rest_pause_ms);
+        }
+    }
+}
+
+uint32_t swing_ms_of(Config const& config) {
+    return std::max<uint32_t>(config.half_swing_ms, min_half_swing_ms);
+}
+
+void alarm_burst(Servo& servo, Config const& config) {
+    strike(servo, config, alarm_strikes, min_half_swing_ms, 0);
+    delay(alarm_gap_ms);
+}
+
 } // namespace
 
 void begin_drive() {
@@ -74,39 +117,32 @@ void begin_drive() {
 }
 
 void ring(Config const& config, uint8_t strikes) {
-    if(strikes == 0) {
+    ring_chime(config, strikes, 0);
+}
+
+void ring_chime(Config const& config, uint8_t quarters, uint8_t hours) {
+    if(quarters == 0 && hours == 0) {
         return;
     }
     Servo servo;
     power_on(servo, config.pulse_rest_us);
     delay(settle_ms);
-
-    // The clapper strikes when the bell turns at a side. The linkage turns it sharply when the crank runs into its dead
-    // point at full speed, so every move keeps full speed at the sides. At rest the crank starts and stops evenly: a
-    // jerk there throws the clapper against the rim between the strikes.
-    // A side-to-side swing at full speed takes half_swing_ms. Speeding up from rest to a side, or slowing down from a
-    // side to rest, covers half that distance at half that average speed: it takes as long and meets the side at full
-    // speed.
-    uint32_t const swing_ms = std::max<uint32_t>(config.half_swing_ms, min_half_swing_ms);
-    float const    rest     = config.pulse_rest_us;
-    auto const     side_of  = [&config](uint8_t strike) {
-        return static_cast<float>(strike % 2 == 0 ? config.pulse_side_a_us : config.pulse_side_b_us);
-    };
-    if(config.rest_pause_ms == 0) {
-        // Swing through like a church bell: one strike at each side.
-        move(servo, rest, side_of(0), swing_ms, Profile::SpeedUp);
-        for(uint8_t i = 1; i < strikes; ++i) {
-            move(servo, side_of(i - 1), side_of(i), swing_ms, Profile::Steady);
-        }
-        move(servo, side_of(strikes - 1), rest, swing_ms, Profile::SlowDown);
-    } else {
-        for(uint8_t i = 0; i < strikes; ++i) {
-            move(servo, rest, side_of(i), swing_ms, Profile::SpeedUp);
-            move(servo, side_of(i), rest, swing_ms, Profile::SlowDown);
-            delay(config.rest_pause_ms);
-        }
+    strike(servo, config, quarters, swing_ms_of(config), config.rest_pause_ms);
+    if(quarters != 0 && hours != 0) {
+        delay(group_gap_ms);
     }
+    strike(servo, config, hours, swing_ms_of(config), config.rest_pause_ms);
     delay(settle_ms);
+    power_off(servo);
+}
+
+void ring_alarm(Config const& config, uint8_t bursts) {
+    Servo servo;
+    power_on(servo, config.pulse_rest_us);
+    delay(settle_ms);
+    for(uint8_t i = 0; bursts == 0 || i < bursts; ++i) {
+        alarm_burst(servo, config);
+    }
     power_off(servo);
 }
 

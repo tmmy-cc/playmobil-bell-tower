@@ -40,9 +40,9 @@ std::optional<BellEvent> next_timer_slot(Config const& config, time_t after) {
     int const slots = search_days * 24 * 60 / config.interval_min;
     for(int i = 0; i < slots; ++i, candidate += step) {
         localtime_r(&candidate, &local);
-        uint8_t const strikes = strikes_at(config, local);
-        if(strikes != 0) {
-            return BellEvent{candidate, strikes, EventKind::Timer};
+        Chime const chime = chime_at(config, local);
+        if(chime.quarters != 0) {
+            return BellEvent{candidate, chime, 0, EventKind::Timer};
         }
     }
     return std::nullopt;
@@ -64,7 +64,7 @@ std::optional<BellEvent> next_alarm(Alarm const& alarm, time_t after) {
         // mktime normalises the date and the weekday.
         time_t const candidate = mktime(&local);
         if(candidate > after && on_weekday(alarm.weekdays, local)) {
-            return BellEvent{candidate, alarm.strikes, EventKind::Alarm};
+            return BellEvent{candidate, Chime{0, 0}, alarm.bursts, EventKind::Alarm};
         }
     }
     return std::nullopt;
@@ -100,25 +100,15 @@ bool in_quiet_period(Config const& config, std::tm const& local) {
     return false;
 }
 
-uint8_t strikes_at(Config const& config, std::tm const& local) {
-    if(!in_window(config, local) || in_quiet_period(config, local)) {
-        return 0;
+Chime chime_at(Config const& config, std::tm const& local) {
+    if(!in_window(config, local) || in_quiet_period(config, local) || local.tm_min % 15 != 0) {
+        return Chime{0, 0};
     }
-    switch(local.tm_min) {
-    case 0:
-        if(config.hour_strikes == HourStrikes::HourOfDay) {
-            int const hour = local.tm_hour % 12;
-            return hour == 0 ? 12 : static_cast<uint8_t>(hour);
-        }
-        return config.hour_count;
-    case 30:
-        return config.half_count;
-    case 15:
-    case 45:
-        return config.quarter_count;
-    default:
-        return 0;
+    if(local.tm_min != 0) {
+        return Chime{static_cast<uint8_t>(local.tm_min / 15), 0};
     }
+    int const hour = local.tm_hour % 12;
+    return Chime{4, static_cast<uint8_t>(hour == 0 ? 12 : hour)};
 }
 
 std::optional<BellEvent> next_event(Config const& config, time_t after) {

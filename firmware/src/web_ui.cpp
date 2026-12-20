@@ -24,13 +24,14 @@
 namespace bell_tower::web {
 namespace {
 
-constexpr char        setup_ssid[]     = "Glockenturm-Einrichtung";
-constexpr uint16_t    dns_port         = 53;
-constexpr time_t      valid_epoch      = 1'700'000'000;
-constexpr uint8_t     test_strikes     = 3;
-constexpr uint32_t    position_hold_ms = 1500;
-constexpr int         display_days[]   = {1, 2, 3, 4, 5, 6, 0}; // Monday first; bit 0 is Sunday
-constexpr char const* day_short[]      = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
+constexpr char        setup_ssid[]      = "Glockenturm-Einrichtung";
+constexpr uint16_t    dns_port          = 53;
+constexpr time_t      valid_epoch       = 1'700'000'000;
+constexpr uint8_t     test_strikes      = 3;
+constexpr uint8_t     test_alarm_bursts = 3;
+constexpr uint32_t    position_hold_ms  = 1500;
+constexpr int         display_days[]    = {1, 2, 3, 4, 5, 6, 0}; // Monday first; bit 0 is Sunday
+constexpr char const* day_short[]       = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
 constexpr char const* day_long[]    = {"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"};
 constexpr char const* month_short[] = {"Jan.", "Feb.", "März",  "Apr.", "Mai",  "Juni",
                                        "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."};
@@ -266,11 +267,25 @@ void send_status(Config const& config) {
             std::tm when{};
             localtime_r(&event->at, &when);
             bool const today = when.tm_yday == local.tm_yday && when.tm_year == local.tm_year;
-            send_chunk("<div class=\"status-next\"><span class=\"status-value\">%s%s%02d:%02d · %u %s</span>"
-                       "<span class=\"status-label\">%s</span></div>",
-                       today ? "" : day_short[when.tm_wday], today ? "" : " ", when.tm_hour, when.tm_min,
-                       static_cast<unsigned>(event->strikes), strikes_word(event->strikes),
-                       event->kind == EventKind::Alarm ? "Weckglocke" : "Nächstes Läuten");
+            send_chunk("<div class=\"status-next\"><span class=\"status-value\">%s%s%02d:%02d",
+                       today ? "" : day_short[when.tm_wday], today ? "" : " ", when.tm_hour, when.tm_min);
+            if(event->kind == EventKind::Alarm) {
+                if(event->bursts == 0) {
+                    send_chunk(" · bis Aus");
+                } else {
+                    send_chunk(" · %u×", static_cast<unsigned>(event->bursts));
+                }
+                send_chunk("</span><span class=\"status-label\">Weckglocke</span></div>");
+            } else {
+                unsigned const quarters = event->chime.quarters;
+                unsigned const hours    = event->chime.hours;
+                if(hours == 0) {
+                    send_chunk(" · %u %s", quarters, strikes_word(quarters));
+                } else {
+                    send_chunk(" · %u + %u %s", quarters, hours, strikes_word(hours));
+                }
+                send_chunk("</span><span class=\"status-label\">Nächstes Läuten</span></div>");
+            }
         } else {
             send_chunk("<div class=\"status-next\"><span class=\"status-value\">–</span>"
                        "<span class=\"status-label\">Kein Läuten geplant</span></div>");
@@ -298,17 +313,10 @@ void send_schedule(Config const& config) {
 }
 
 void send_strikes(Config const& config) {
-    send_chunk("<section class=\"panel\"><h2 class=\"panel-title\">Schläge</h2>"
-               "<label class=\"field\">Volle Stunde<select name=\"hour_strikes\">"
-               "<option value=\"hour\"%s>Stundenzahl</option><option value=\"fixed\"%s>feste Anzahl</option>"
-               "</select></label>",
-               config.hour_strikes == HourStrikes::HourOfDay ? " selected" : "",
-               config.hour_strikes == HourStrikes::Fixed ? " selected" : "");
-    send_number("Feste Anzahl", "hour_count", config.hour_count, 0, max_strikes);
-    send_number("Halbe Stunde", "half_count", config.half_count, 0, max_strikes);
-    send_number("Viertel und Dreiviertel", "quarter_count", config.quarter_count, 0, max_strikes);
+    send_chunk("<section class=\"panel\"><h2 class=\"panel-title\">Schläge</h2>");
     send_number("Beim Einschalten", "greeting_strikes", config.greeting_strikes, 0, max_strikes);
-    send_chunk("</section>");
+    send_chunk("<p class=\"hint\">Erst die Viertel: ein Schlag um Viertel nach, zwei um halb, drei um Viertel vor, "
+               "vier zur vollen Stunde. Zur vollen Stunde folgt nach einer Pause ein Schlag je Stunde.</p></section>");
 }
 
 void send_quiet_periods(Config const& config) {
@@ -337,15 +345,17 @@ void send_alarms(Config const& config) {
         send_chunk("<p class=\"row-title\">Wecker %u</p><div class=\"time-span\">", static_cast<unsigned>(i + 1));
         snprintf(name, sizeof(name), "a%u_time", static_cast<unsigned>(i));
         send_time_input(name, alarm.hour, alarm.minute);
-        send_chunk("<span>×</span><label class=\"strikes\"><input type=\"number\" name=\"a%u_strikes\" min=\"1\" "
-                   "max=\"%u\" value=\"%u\"> Schläge</label></div>",
-                   static_cast<unsigned>(i), static_cast<unsigned>(max_alarm_strikes),
-                   static_cast<unsigned>(alarm.strikes));
+        send_chunk("<span>×</span><label class=\"strikes\"><input type=\"number\" name=\"a%u_bursts\" min=\"0\" "
+                   "max=\"%u\" value=\"%u\"> Folgen</label></div>",
+                   static_cast<unsigned>(i), static_cast<unsigned>(max_alarm_bursts),
+                   static_cast<unsigned>(alarm.bursts));
         snprintf(name, sizeof(name), "a%ud", static_cast<unsigned>(i));
         send_days(name, alarm.weekdays);
     }
-    send_chunk("<p class=\"hint\">Ein Wecker ohne Wochentage ist ausgeschaltet. Die Weckglocke läutet auch in "
-               "Ruhezeiten.</p></section>");
+    send_chunk("<div class=\"actions\"><button class=\"button button-quiet\" type=\"submit\" formaction=\"/test\" "
+               "name=\"alarm\" value=\"1\">Weckglocke testen</button></div>"
+               "<p class=\"hint\">Die Weckglocke läutet in kurzen Folgen, auch in Ruhezeiten. Bei 0 Folgen läutet sie, "
+               "bis der Turm ausgeschaltet wird. Ein Wecker ohne Wochentage ist ausgeschaltet.</p></section>");
 }
 
 void send_swing(Config const& config) {
@@ -470,8 +480,8 @@ void read_alarms(Config& updated) {
             alarm.hour   = at->hour;
             alarm.minute = at->minute;
         }
-        snprintf(name, sizeof(name), "a%u_strikes", static_cast<unsigned>(i));
-        alarm.strikes = static_cast<uint8_t>(arg_number(name, alarm.strikes));
+        snprintf(name, sizeof(name), "a%u_bursts", static_cast<unsigned>(i));
+        alarm.bursts = static_cast<uint8_t>(std::clamp<long>(arg_number(name, alarm.bursts), 0, max_alarm_bursts));
         snprintf(name, sizeof(name), "a%ud", static_cast<unsigned>(i));
         alarm.weekdays = arg_days(name);
     }
@@ -491,10 +501,6 @@ void handle_save() {
     updated.start_hour       = static_cast<uint8_t>(arg_number("start_hour", updated.start_hour));
     updated.end_hour         = static_cast<uint8_t>(arg_number("end_hour", updated.end_hour));
     updated.weekdays         = arg_days("d");
-    updated.hour_strikes     = server.arg("hour_strikes") == "fixed" ? HourStrikes::Fixed : HourStrikes::HourOfDay;
-    updated.hour_count       = static_cast<uint8_t>(arg_number("hour_count", updated.hour_count));
-    updated.half_count       = static_cast<uint8_t>(arg_number("half_count", updated.half_count));
-    updated.quarter_count    = static_cast<uint8_t>(arg_number("quarter_count", updated.quarter_count));
     updated.greeting_strikes = static_cast<uint8_t>(arg_number("greeting_strikes", updated.greeting_strikes));
     updated.half_swing_ms    = static_cast<uint16_t>(arg_number("half_swing_ms", updated.half_swing_ms));
     updated.pulse_side_a_us  = static_cast<uint16_t>(arg_number("pulse_a", updated.pulse_side_a_us));
@@ -521,8 +527,13 @@ void handle_save() {
 
 void handle_test() {
     touch();
-    auto const strikes = static_cast<uint8_t>(std::clamp<long>(arg_number("strikes", test_strikes), 1, max_strikes));
-    ring(*active_config, strikes);
+    if(server.arg("alarm") == "1") {
+        ring_alarm(*active_config, test_alarm_bursts);
+    } else {
+        auto const strikes =
+            static_cast<uint8_t>(std::clamp<long>(arg_number("strikes", test_strikes), 1, max_strikes));
+        ring(*active_config, strikes);
+    }
     touch();
     redirect_home();
 }

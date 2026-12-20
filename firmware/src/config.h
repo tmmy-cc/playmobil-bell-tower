@@ -16,12 +16,10 @@ namespace bell_tower {
 constexpr size_t   quiet_period_count = 3;
 constexpr size_t   alarm_count        = 2;
 constexpr uint8_t  max_strikes        = 12;
-constexpr uint8_t  max_alarm_strikes  = 60;
+constexpr uint8_t  max_alarm_bursts   = 99;
 constexpr uint16_t min_half_swing_ms  = 300; ///< the 170 deg crank travel at about the SG90's top speed
 constexpr uint16_t max_half_swing_ms  = 4000;
 constexpr uint16_t max_rest_pause_ms  = 2000;
-
-enum class HourStrikes : uint8_t { Fixed = 0, HourOfDay = 1 };
 
 /// Time span in which the timer stays silent; it may cross midnight.
 struct QuietPeriod {
@@ -37,30 +35,27 @@ struct Alarm {
     uint8_t weekdays; ///< bit 0 Sunday; 0 disables the alarm
     uint8_t hour;
     uint8_t minute;
-    uint8_t strikes;
+    uint8_t bursts; ///< bursts of quick strikes; 0 rings until the tower is switched off
 };
 
 struct Config {
-    uint32_t                                    magic;
-    uint16_t                                    version;
-    char                                        wifi_ssid[33];
-    char                                        wifi_password[65];
-    char                                        timezone[48]; ///< POSIX TZ string
-    char                                        ntp_server[48];
-    char                                        hostname[24];
-    uint8_t                                     interval_min;  ///< 15, 30 or 60
-    uint8_t                                     start_hour;    ///< first hour that rings
-    uint8_t                                     end_hour;      ///< first silent hour; equal to start_hour rings all day
-    uint8_t                                     weekdays;      ///< bit 0 Sunday ... bit 6 Saturday
-    HourStrikes                                 hour_strikes;  ///< full hour: fixed count or hour of the day (1..12)
-    uint8_t                                     hour_count;    ///< strikes at the full hour in Fixed mode
-    uint8_t                                     half_count;    ///< strikes at :30
-    uint8_t                                     quarter_count; ///< strikes at :15 and :45
-    uint8_t                                     greeting_strikes; ///< strikes after switching on; 0 stays silent
-    uint16_t                                    half_swing_ms;    ///< time for one swing from side to side
-    uint16_t                                    pulse_side_a_us;
-    uint16_t                                    pulse_side_b_us;
-    uint16_t                                    pulse_rest_us; ///< servo pulse with the bell hanging straight
+    uint32_t               magic;
+    uint16_t               version;
+    char                   wifi_ssid[33];
+    char                   wifi_password[65];
+    char                   timezone[48]; ///< POSIX TZ string
+    char                   ntp_server[48];
+    char                   hostname[24];
+    uint8_t                interval_min;         ///< 15, 30 or 60
+    uint8_t                start_hour;           ///< first hour that rings
+    uint8_t                end_hour;             ///< first silent hour; equal to start_hour rings all day
+    uint8_t                weekdays;             ///< bit 0 Sunday ... bit 6 Saturday
+    std::array<uint8_t, 4> unused_strike_counts; ///< holds the place of the former strike counts in stored settings
+    uint8_t                greeting_strikes;     ///< strikes after switching on; 0 stays silent
+    uint16_t               half_swing_ms;        ///< time for one swing from side to side
+    uint16_t               pulse_side_a_us;
+    uint16_t               pulse_side_b_us;
+    uint16_t               pulse_rest_us; ///< servo pulse with the bell hanging straight
     std::array<QuietPeriod, quiet_period_count> quiet_periods;
     std::array<Alarm, alarm_count>              alarms;
     uint16_t                                    rest_pause_ms; ///< hold at rest after each strike

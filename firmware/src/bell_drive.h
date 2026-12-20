@@ -19,6 +19,12 @@ void begin_drive();
 /// and holds there; without one it swings from side to side.
 void ring(Config const& config, uint8_t strikes);
 
+/// Strikes the quarters, then after a pause the hours.
+void ring_chime(Config const& config, uint8_t quarters, uint8_t hours);
+
+/// Rings `bursts` alarm bursts, each quick strikes and then a short quiet; 0 rings until the tower is switched off.
+void ring_alarm(Config const& config, uint8_t bursts);
+
 /// Holds the crank at one servo pulse width, for calibrating the end positions.
 void hold_position(uint16_t pulse_us, uint32_t hold_ms);
 
