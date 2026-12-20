@@ -5,6 +5,7 @@
 #include "bell_drive.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include <Arduino.h>
 #include <Servo.h>
@@ -12,16 +13,17 @@
 namespace bell_tower {
 namespace {
 
-constexpr uint8_t  servo_pin     = D5; // GPIO14, servo signal
-constexpr uint8_t  power_pin     = D8; // GPIO15, gate of the 2N7002 in the servo's ground lead
-constexpr uint16_t servo_min_us  = 400;
-constexpr uint16_t servo_max_us  = 2600;
-constexpr uint32_t power_up_ms   = 150;
-constexpr uint32_t frame_ms      = 10;
-constexpr uint32_t settle_ms     = 400;
-constexpr uint32_t group_gap_ms  = 1500; // between the quarters and the hours of a chime
-constexpr uint8_t  alarm_strikes = 4;    // quick strikes per alarm burst
-constexpr uint32_t alarm_gap_ms  = 1000; // quiet between alarm bursts
+constexpr uint8_t  servo_pin                = D5; // GPIO14, servo signal
+constexpr uint8_t  power_pin                = D8; // GPIO15, gate of the 2N7002 in the servo's ground lead
+constexpr uint16_t servo_min_us             = 400;
+constexpr uint16_t servo_max_us             = 2600;
+constexpr uint32_t power_up_ms              = 150;
+constexpr uint32_t frame_ms                 = 10;
+constexpr uint32_t settle_ms                = 400;
+constexpr uint32_t group_gap_ms             = 1500; // between the quarters and the hours of a chime
+constexpr uint8_t  alarm_strikes            = 4;    // quick strikes per alarm burst
+constexpr uint32_t alarm_gap_ms             = 1000; // quiet between alarm bursts
+constexpr uint32_t position_speed_us_per_ms = 2;    // calibration moves: 1000 us of travel in 0.5 s
 
 // Speed profile of one crank move.
 enum class Profile {
@@ -146,9 +148,14 @@ void ring_alarm(Config const& config, uint8_t bursts) {
     power_off(servo);
 }
 
-void hold_position(uint16_t pulse_us, uint32_t hold_ms) {
+void hold_position(uint16_t from_us, uint16_t pulse_us, uint32_t hold_ms) {
+    // Starting from where the crank stands and moving there gradually keeps the servo from stalling on a long jump.
     Servo servo;
-    power_on(servo, pulse_us);
+    power_on(servo, from_us);
+    delay(settle_ms);
+    auto const distance_us = static_cast<uint32_t>(std::abs(static_cast<int>(pulse_us) - static_cast<int>(from_us)));
+    move(servo, from_us, pulse_us, std::max<uint32_t>(distance_us / position_speed_us_per_ms, frame_ms),
+         Profile::Steady);
     delay(hold_ms);
     power_off(servo);
 }

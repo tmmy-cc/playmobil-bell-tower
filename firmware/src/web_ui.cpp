@@ -125,9 +125,11 @@ bool             routes_registered = false;
 bool             client_seen       = false;
 bool             sleep_requested   = false;
 bool             restart_requested = false;
-uint32_t         last_request_ms   = 0;
-char             chunk[512];
-char             escaped[200];
+// Where the crank stands: at rest after each ring, otherwise where the last calibration move left it.
+uint16_t last_position_us = 1500;
+uint32_t last_request_ms  = 0;
+char     chunk[512];
+char     escaped[200];
 
 void touch() {
     client_seen     = true;
@@ -526,10 +528,12 @@ void handle_test() {
     touch();
     if(server.arg("alarm") == "1") {
         ring_alarm(*active_config, test_alarm_bursts);
+        last_position_us = active_config->pulse_rest_us;
     } else {
         auto const strikes =
             static_cast<uint8_t>(std::clamp<long>(arg_number("strikes", test_strikes), 1, max_strikes));
         ring(*active_config, strikes);
+        last_position_us = active_config->pulse_rest_us;
     }
     touch();
     redirect_home();
@@ -545,7 +549,8 @@ void handle_position() {
     bool const   known    = field == "pulse_a" || field == "pulse_b" || field == "pulse_rest";
     long const   wanted   = known ? arg_number(field.c_str(), fallback) : arg_number("us", fallback);
     auto const   pulse    = static_cast<uint16_t>(std::clamp<long>(wanted, 400, 2600));
-    hold_position(pulse, position_hold_ms);
+    hold_position(last_position_us, pulse, position_hold_ms);
+    last_position_us = pulse;
     redirect_home();
 }
 
@@ -597,6 +602,7 @@ void register_routes() {
 
 Outcome serve(Config& config, Mode mode, uint32_t wait_for_client_ms, uint32_t client_idle_ms) {
     active_config     = &config;
+    last_position_us  = config.pulse_rest_us;
     active_mode       = mode;
     client_seen       = false;
     sleep_requested   = false;

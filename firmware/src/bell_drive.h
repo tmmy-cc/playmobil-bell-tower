@@ -25,8 +25,9 @@ void ring_chime(Config const& config, uint8_t quarters, uint8_t hours);
 /// Rings `bursts` alarm bursts, each quick strikes and then a short quiet; 0 rings until the tower is switched off.
 void ring_alarm(Config const& config, uint8_t bursts);
 
-/// Holds the crank at one servo pulse width, for calibrating the end positions.
-void hold_position(uint16_t pulse_us, uint32_t hold_ms);
+/// Moves the crank gradually from `from_us`, where it stands, to `pulse_us` and holds it there, for calibrating the end
+/// positions.
+void hold_position(uint16_t from_us, uint16_t pulse_us, uint32_t hold_ms);
 
 } // namespace bell_tower
 
