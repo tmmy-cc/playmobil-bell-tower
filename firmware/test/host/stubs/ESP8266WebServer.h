@@ -15,10 +15,12 @@ enum HTTPMethod { HTTP_GET, HTTP_POST };
 
 /// Everything the server sent, in order.
 inline std::string recorded_page;
+/// Set once the "/" handler has run; clear it together with recorded_page to record the next page.
+inline bool page_served = false;
 
 class WiFiClient;
 
-/// Records the page that the "/" handler produces on the first handleClient() call.
+/// Records the page that the "/" handler produces on the first handleClient() call while page_served is clear.
 class ESP8266WebServer {
   public:
     using Handler             = void (*)();
@@ -37,8 +39,8 @@ class ESP8266WebServer {
     void begin() {}
     void stop() {}
     void handleClient() {
-        if(!_served && _routes.count("/") != 0) {
-            _served = true;
+        if(!page_served && _routes.count("/") != 0) {
+            page_served = true;
             _routes["/"]();
         }
     }
@@ -65,7 +67,6 @@ class ESP8266WebServer {
 
   private:
     std::map<std::string, Handler> _routes;
-    bool                           _served = false;
 };
 
 #endif

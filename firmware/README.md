@@ -39,16 +39,11 @@ open. `d1_mini_ota` uploads to `bell-tower.local` with espota. In the browser, *
 `BELL_TOWER_OTA_PASSWORD` is set in the environment at build time (user `admin` on `/update`); otherwise they are open
 to everyone in the WiFi. The setup hotspot does not offer updates.
 
-Host checks:
+Host tests (GoogleTest) and the settings page, rendered to `.pio/page.html` (add `portal` for the setup page):
 
 ```sh
-# schedule
-c++ -std=c++17 -I src test/host/schedule_test.cpp src/schedule.cpp -o .pio/schedule_test && .pio/schedule_test
-# stored settings, including those of older firmware versions
-c++ -std=c++17 -I test/host/stubs -I src test/host/config_test.cpp src/config.cpp -o .pio/config_test && .pio/config_test
-# settings page, rendered to .pio/page.html (add `portal` for the setup page)
-c++ -std=c++17 -I test/host/stubs -I src test/host/web_render.cpp src/web_ui.cpp src/config.cpp src/schedule.cpp \
-    -o .pio/web_render && .pio/web_render .pio/page.html
+cmake -S test/host -B .pio/host && cmake --build .pio/host && ctest --test-dir .pio/host
+.pio/host/render_page .pio/page.html
 ```
 
 The page design is in `mockup/index.html`.

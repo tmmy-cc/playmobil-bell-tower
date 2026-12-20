@@ -3,14 +3,12 @@
 //
 
 #include <cstddef>
-#include <cstdio>
 #include <cstring>
 
-#include <EEPROM.h>
+#include <gtest/gtest.h>
 
+#include "EEPROM.h"
 #include "config.h"
-
-EEPROMClass EEPROM;
 
 namespace {
 
@@ -43,15 +41,6 @@ struct ConfigV2 {
     uint32_t                                    checksum;
 };
 
-int failures = 0;
-
-void check(bool condition, char const* what) {
-    if(!condition) {
-        std::printf("FAIL: %s\n", what);
-        ++failures;
-    }
-}
-
 uint32_t fnv1a(uint8_t const* data, size_t size) {
     uint32_t hash = 2166136261u;
     for(size_t i = 0; i < size; ++i) {
@@ -83,31 +72,32 @@ ConfigV2 stored_v2() {
     return old;
 }
 
-void test_v2_settings_carry_over() {
+TEST(StoredSettings, Version2CarriesOver) {
     EEPROM.put(0, stored_v2());
     auto const loaded = load_config();
-    check(loaded.has_value(), "version 2 settings load");
-    if(!loaded) {
-        return;
-    }
-    check(std::strcmp(loaded->wifi_ssid, "Netz") == 0, "wifi name kept");
-    check(std::strcmp(loaded->wifi_password, "geheim-123") == 0, "wifi password kept");
-    check(loaded->interval_min == 30 && loaded->start_hour == 9 && loaded->end_hour == 20, "schedule kept");
-    check(loaded->half_swing_ms == 700 && loaded->pulse_rest_us == 1490, "swing kept");
-    check(loaded->alarms[1].weekdays == 0x02 && loaded->alarms[1].hour == 6 && loaded->alarms[1].minute == 45,
-          "alarm kept");
-    check(loaded->alarms[1].bursts == 0, "old strike count becomes an endless alarm");
-    check(loaded->rest_pause_ms == 300, "rest pause gets its default");
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_STREQ(loaded->wifi_ssid, "Netz");
+    EXPECT_STREQ(loaded->wifi_password, "geheim-123");
+    EXPECT_EQ(loaded->interval_min, 30);
+    EXPECT_EQ(loaded->start_hour, 9);
+    EXPECT_EQ(loaded->end_hour, 20);
+    EXPECT_EQ(loaded->half_swing_ms, 700);
+    EXPECT_EQ(loaded->pulse_rest_us, 1490);
+    EXPECT_EQ(loaded->alarms[1].weekdays, 0x02);
+    EXPECT_EQ(loaded->alarms[1].hour, 6);
+    EXPECT_EQ(loaded->alarms[1].minute, 45);
+    EXPECT_EQ(loaded->alarms[1].bursts, 0) << "the old strike count becomes an endless alarm";
+    EXPECT_EQ(loaded->rest_pause_ms, 300) << "the rest pause gets its default";
 }
 
-void test_damaged_v2_settings_are_dropped() {
+TEST(StoredSettings, DamagedVersion2IsDropped) {
     ConfigV2 old = stored_v2();
     old.checksum ^= 1;
     EEPROM.put(0, old);
-    check(!load_config().has_value(), "damaged version 2 settings are dropped");
+    EXPECT_FALSE(load_config().has_value());
 }
 
-void test_v3_settings_carry_over() {
+TEST(StoredSettings, Version3CarriesOver) {
     // Version 3 has the current layout; its alarm byte held a strike count.
     Config config = default_config();
     std::strcpy(config.wifi_ssid, "Netz");
@@ -117,44 +107,34 @@ void test_v3_settings_carry_over() {
     config.checksum      = fnv1a(reinterpret_cast<uint8_t const*>(&config), offsetof(Config, checksum));
     EEPROM.put(0, config);
     auto const loaded = load_config();
-    check(loaded.has_value(), "version 3 settings load");
-    if(!loaded) {
-        return;
-    }
-    check(std::strcmp(loaded->wifi_ssid, "Netz") == 0 && loaded->rest_pause_ms == 450, "version 3 settings kept");
-    check(loaded->alarms[0].hour == 6 && loaded->alarms[0].bursts == 0, "version 3 strike count becomes endless");
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_STREQ(loaded->wifi_ssid, "Netz");
+    EXPECT_EQ(loaded->rest_pause_ms, 450);
+    EXPECT_EQ(loaded->alarms[0].hour, 6);
+    EXPECT_EQ(loaded->alarms[0].bursts, 0) << "the old strike count becomes an endless alarm";
 }
 
-void test_round_trip() {
+TEST(StoredSettings, CurrentVersionRoundTrips) {
     Config config = default_config();
     std::strcpy(config.wifi_ssid, "Netz");
     config.rest_pause_ms    = 850;
     config.alarms[1].bursts = 7;
     save_config(config);
     auto const loaded = load_config();
-    check(loaded.has_value() && loaded->rest_pause_ms == 850 && loaded->alarms[1].bursts == 7,
-          "current settings round trip");
+    ASSERT_TRUE(loaded.has_value());
+    EXPECT_EQ(loaded->rest_pause_ms, 850);
+    EXPECT_EQ(loaded->alarms[1].bursts, 7);
 }
 
-void test_limits() {
+TEST(StoredSettings, SanitizeClampsToTheLimits) {
     Config config           = default_config();
     config.half_swing_ms    = 100;
     config.rest_pause_ms    = 9000;
     config.alarms[0].bursts = 200;
     sanitize(config);
-    check(config.half_swing_ms == min_half_swing_ms, "swing time clamped to the servo's speed");
-    check(config.rest_pause_ms == max_rest_pause_ms, "rest pause clamped");
-    check(config.alarms[0].bursts == max_alarm_bursts, "alarm bursts clamped");
+    EXPECT_EQ(config.half_swing_ms, min_half_swing_ms) << "the swing time is clamped to the servo's speed";
+    EXPECT_EQ(config.rest_pause_ms, max_rest_pause_ms);
+    EXPECT_EQ(config.alarms[0].bursts, max_alarm_bursts);
 }
 
 } // namespace
-
-int main() {
-    test_v2_settings_carry_over();
-    test_damaged_v2_settings_are_dropped();
-    test_v3_settings_carry_over();
-    test_round_trip();
-    test_limits();
-    std::printf("%d failure(s)\n", failures);
-    return failures == 0 ? 0 : 1;
-}

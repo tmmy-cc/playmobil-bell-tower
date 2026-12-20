@@ -19,6 +19,8 @@
           packages = [
             pkgs.platformio-core
             pkgs.clang-tools
+            pkgs.cmake
+            pkgs.gtest
           ];
           # PlatformIO fetches the ESP8266 toolchain and Arduino core on first use; keep them in the project.
           shellHook = ''
