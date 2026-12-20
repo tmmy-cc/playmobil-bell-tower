@@ -23,28 +23,30 @@ moving. If the servo runs weakly or the board resets on a ring, put a second 2N7
 
 ## Build and flash
 
-The firmware, the host tests and the checks are Nix derivations; PlatformIO builds offline from the packages pinned in
-`nix/platformio-lock.json`.
+The firmware, the host tests and the checks are Nix derivations. The firmware is built with
+[platformio-nix](https://github.com/tmmy-cc/platformio-nix): PlatformIO runs offline from the packages pinned in
+`platformio-lock.json`.
 
 ```sh
-nix build                          # firmware image: result/firmware.bin and result/firmware.elf
-nix flake check                    # firmware, host tests (GoogleTest), clang-format and nixfmt
-nix run .#flash-usb -- [port]      # flash over USB; without a port it takes the only USB serial port
-nix run .#flash-ota -- [host]      # flash over WiFi, default host bell-tower.local
-nix run .#host-tests -- page.html  # render the settings page to look at in a browser (add `portal` for the setup page)
+nix build                                # firmware image: result/firmware.bin and result/firmware.elf
+nix flake check                          # firmware, host tests (GoogleTest), clang-format and nixfmt
+nix run .#flash-usb                      # flash over USB; esptool finds the port, or name it: -- --port <port>
+nix run .#flash-ota -- [host]            # flash over WiFi, default host bell-tower.local
+nix run .#host-tests -- page.html        # render the settings page to look at (add `portal` for the setup page)
+nix run .#platformio-nix-lock -- -e d1_mini   # write platformio-lock.json again after a version change
 ```
 
 On some D1 mini boards the `D0`–`RST` wire stops USB flashing; remove it while flashing.
 
 Over WiFi the board takes an update while it is awake: in the 30 s after a wake-up or while the settings page is
 open. In the browser, **Firmware aktualisieren** under **Sakristei** opens `/update`, which takes `result/firmware.bin`.
-The image built by `nix build` leaves updates open to everyone in the WiFi. For a password, build with
-`(firmware.override { otaPassword = "…"; })`; the password then stands readable in the Nix store. `flash-ota` and
-espota take it from `BELL_TOWER_OTA_PASSWORD`, `/update` asks for user `admin` and the password. The setup hotspot
-does not offer updates.
+The image leaves updates open to everyone in the WiFi. For a password, set `env.BELL_TOWER_OTA_PASSWORD` in the
+firmware's `buildArgs` in `flake.nix`; the password then stands readable in the Nix store. `flash-ota` and espota take
+it from `BELL_TOWER_OTA_PASSWORD`, `/update` asks for user `admin` and the password. The setup hotspot does not offer
+updates.
 
-`nix/update-platformio-lock.py` writes the lock file from the PlatformIO registry after a version change; the build
-fails instead of downloading anything that is missing from it.
+The platform version is pinned in `platformio.ini`; the build fails instead of downloading anything the lock file
+lacks.
 
 ### Development shell
 
