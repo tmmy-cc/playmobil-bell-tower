@@ -1,9 +1,10 @@
 # Bell tower controller
 
 Firmware for a Wemos D1 mini that rings the Playmobil bell tower on a schedule. An unmodified SG90 servo turns the
-crank from its middle position to one of its two dead points (about 170° apart) and back, alternating sides. Each
-strike swings the bell to ±44°, where the clapper hits the rim, and the bell pauses hanging straight between strikes. The time comes from NTP; between rings the board is in deep sleep and a
-2N7002 cuts the servo's power. The settings page is German, in a church look.
+crank between its middle position and its two dead points (about 170° apart), which swings the bell to ±44°. The
+crank runs into each dead point at full speed, so the linkage turns the bell sharply and the clapper strikes the rim
+there; at rest it starts and stops evenly, which keeps the clapper quiet between strikes. The time comes from NTP;
+between rings the board is in deep sleep and a 2N7002 cuts the servo's power. The settings page is German, in a church look.
 
 ## Wiring
 
@@ -83,8 +84,8 @@ NTP and corrects later sleeps for it. Without WiFi it continues on its own clock
 | | Beim Einschalten | greeting strikes after switching on |
 | Ruhezeiten | Ruhezeit 1–3 | from–to times with weekdays in which the timer stays silent; they may cross midnight; no weekdays switches one off |
 | Weckglocke | Wecker 1–2 | time, strikes (1–60) and weekdays; rings at its exact minute, also in quiet times, and replaces a timer slot at the same minute |
-| Glockenschwung | Ein Schwung | time for the bell to swing from one side to the other (300–4000 ms); each strike swings from rest to a side and back in half this time |
-| | Pause in Ruhelage | hold with the bell hanging straight after each strike (0–2000 ms) |
+| Glockenschwung | Ein Schwung | time for a side-to-side swing at full speed (300–4000 ms); shorter strikes harder, 300 ms is about the SG90's top speed |
+| | Pause in Ruhelage | hold with the bell hanging straight after each strike (0–2000 ms); each strike then takes two swing times plus the pause. 0 swings the bell from side to side like a church bell, one strike per side |
 | | Seite A / Ruhelage / Seite B | servo pulse widths for the crank's two dead points and for the bell hanging straight |
 | WLAN & Uhrzeit | | WiFi, POSIX time zone, NTP server, host name |
 
@@ -92,8 +93,11 @@ NTP and corrects later sleeps for it. Without WiFi it continues on its own clock
 
 Fit the crank on the servo spline so that it points straight up (towards the top of the tower) at the servo's middle
 position; the bell then hangs straight. Under **Glockenschwung** the buttons **Seite A**, **Ruhelage** and **Seite B**
-move the crank to the stored pulse widths. Adjust them until the bell reaches its full swing on both sides without the
-servo straining, and hangs straight at **Ruhelage**. **Glocke läuten** tests a sequence.
+move the crank to the stored pulse widths. **Ruhelage** is right when the bell hangs straight. For each side, change the
+pulse width in steps of about 30 µs towards the end of the servo's range: the bell tilts further with each step until
+the crank reaches its dead point, then tilts back. Store the value where it tilted furthest. Short of the dead point
+the bell stops below the angle at which the clapper reaches the rim and turns softly, and the clapper stays quiet.
+**Glocke läuten** tests a sequence.
 
 ## Reset
 

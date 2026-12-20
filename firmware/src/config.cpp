@@ -75,7 +75,7 @@ Config default_config() {
     for(auto& alarm : config.alarms) {
         alarm = Alarm{0, 7, 0, 20};
     }
-    config.half_swing_ms   = 900;
+    config.half_swing_ms   = 400;
     config.pulse_side_a_us = 550;
     config.pulse_side_b_us = 2450;
     config.pulse_rest_us   = 1500;

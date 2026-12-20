@@ -362,7 +362,8 @@ void send_swing(Config const& config) {
                "value=\"%u\">Ruhelage</button>"
                "<button class=\"button button-quiet\" type=\"submit\" formaction=\"/position\" name=\"us\" "
                "value=\"%u\">Seite B</button></div>"
-               "<p class=\"hint\">Die Knöpfe fahren die gespeicherten Werte an.</p></details>",
+               "<p class=\"hint\">Die Knöpfe fahren die gespeicherten Werte an. Bei 0 ms Pause schwingt die Glocke von "
+               "Seite zu Seite.</p></details>",
                static_cast<unsigned>(config.pulse_side_a_us), static_cast<unsigned>(config.pulse_rest_us),
                static_cast<unsigned>(config.pulse_side_b_us));
 }

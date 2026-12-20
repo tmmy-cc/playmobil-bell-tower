@@ -15,7 +15,8 @@ namespace bell_tower {
 /// Keeps the servo switched off; call first thing after boot.
 void begin_drive();
 
-/// Swings the bell from rest to a side and back `strikes` times, alternating sides, holding at rest after each strike.
+/// Strikes the bell `strikes` times, alternating sides. With a rest pause the bell returns to rest after each strike
+/// and holds there; without one it swings from side to side.
 void ring(Config const& config, uint8_t strikes);
 
 /// Holds the crank at one servo pulse width, for calibrating the end positions.

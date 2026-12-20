@@ -5,7 +5,6 @@
 #include "bell_drive.h"
 
 #include <algorithm>
-#include <cmath>
 
 #include <Arduino.h>
 #include <Servo.h>
@@ -21,13 +20,30 @@ constexpr uint32_t power_up_ms  = 150;
 constexpr uint32_t frame_ms     = 10;
 constexpr uint32_t settle_ms    = 400;
 
-// Cosine easing: the crank slows into each end, the way a pendulum turns around.
-void glide(Servo& servo, float from_us, float to_us, uint32_t duration_ms) {
+// Speed profile of one crank move.
+enum class Profile {
+    Steady,   ///< constant speed
+    SpeedUp,  ///< even acceleration from standstill to twice the average speed
+    SlowDown, ///< even deceleration from twice the average speed to standstill
+};
+
+float shape(Profile profile, float progress) {
+    switch(profile) {
+    case Profile::SpeedUp:
+        return progress * progress;
+    case Profile::SlowDown:
+        return 1.0f - (1.0f - progress) * (1.0f - progress);
+    case Profile::Steady:
+        break;
+    }
+    return progress;
+}
+
+void move(Servo& servo, float from_us, float to_us, uint32_t duration_ms, Profile profile) {
     uint32_t const start = millis();
     for(uint32_t elapsed = 0; elapsed < duration_ms; elapsed = millis() - start) {
         float const progress = static_cast<float>(elapsed) / static_cast<float>(duration_ms);
-        float const eased    = 0.5f - 0.5f * std::cos(static_cast<float>(PI) * progress);
-        servo.writeMicroseconds(static_cast<int>(from_us + (to_us - from_us) * eased));
+        servo.writeMicroseconds(static_cast<int>(from_us + (to_us - from_us) * shape(profile, progress)));
         delay(frame_ms);
     }
     servo.writeMicroseconds(static_cast<int>(to_us));
@@ -65,16 +81,30 @@ void ring(Config const& config, uint8_t strikes) {
     power_on(servo, config.pulse_rest_us);
     delay(settle_ms);
 
-    // Rest lies halfway between the sides, so each leg of a strike takes half of a side-to-side swing.
-    uint32_t const leg_ms   = std::max<uint32_t>(config.half_swing_ms, min_half_swing_ms) / 2;
+    // The clapper strikes when the bell turns at a side. The linkage turns it sharply when the crank runs into its dead
+    // point at full speed, so every move keeps full speed at the sides. At rest the crank starts and stops evenly: a
+    // jerk there throws the clapper against the rim between the strikes.
+    // A side-to-side swing at full speed takes half_swing_ms. Speeding up from rest to a side, or slowing down from a
+    // side to rest, covers half that distance at half that average speed: it takes as long and meets the side at full
+    // speed.
+    uint32_t const swing_ms = std::max<uint32_t>(config.half_swing_ms, min_half_swing_ms);
     float const    rest     = config.pulse_rest_us;
-    bool           toward_a = true;
-    for(uint8_t i = 0; i < strikes; ++i) {
-        float const side = toward_a ? config.pulse_side_a_us : config.pulse_side_b_us;
-        glide(servo, rest, side, leg_ms);
-        glide(servo, side, rest, leg_ms);
-        delay(config.rest_pause_ms);
-        toward_a = !toward_a;
+    auto const     side_of  = [&config](uint8_t strike) {
+        return static_cast<float>(strike % 2 == 0 ? config.pulse_side_a_us : config.pulse_side_b_us);
+    };
+    if(config.rest_pause_ms == 0) {
+        // Swing through like a church bell: one strike at each side.
+        move(servo, rest, side_of(0), swing_ms, Profile::SpeedUp);
+        for(uint8_t i = 1; i < strikes; ++i) {
+            move(servo, side_of(i - 1), side_of(i), swing_ms, Profile::Steady);
+        }
+        move(servo, side_of(strikes - 1), rest, swing_ms, Profile::SlowDown);
+    } else {
+        for(uint8_t i = 0; i < strikes; ++i) {
+            move(servo, rest, side_of(i), swing_ms, Profile::SpeedUp);
+            move(servo, side_of(i), rest, swing_ms, Profile::SlowDown);
+            delay(config.rest_pause_ms);
+        }
     }
     delay(settle_ms);
     power_off(servo);

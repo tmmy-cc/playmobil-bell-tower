@@ -464,7 +464,7 @@
             <details class="panel">
                 <summary><h2 class="panel-title">Glockenschwung</h2></summary>
                 <label class="field">Ein Schwung (ms)
-                    <input type="number" name="half_swing_ms" min="300" max="4000" value="900">
+                    <input type="number" name="half_swing_ms" min="300" max="4000" value="400">
                 </label>
                 <label class="field">Pause in Ruhelage (ms)
                     <input type="number" name="rest_pause_ms" min="0" max="2000" value="300">
@@ -483,6 +483,7 @@
                     <button class="button button-quiet" type="submit" formaction="/position" name="us" value="1500">Ruhelage</button>
                     <button class="button button-quiet" type="submit" formaction="/position" name="us" value="2450">Seite B</button>
                 </div>
+                <p class="hint">Die Knöpfe fahren die gespeicherten Werte an. Bei 0 ms Pause schwingt die Glocke von Seite zu Seite.</p>
             </details>
 
             <details class="panel">
