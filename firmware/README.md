@@ -25,15 +25,15 @@ moving. If the servo runs weakly or the board resets on a ring, put a second 2N7
 
 The firmware, the host tests and the checks are Nix derivations. The firmware is built with
 [platformio-nix](https://github.com/tmmy-cc/platformio-nix): PlatformIO runs offline from the packages pinned in
-`platformio-lock.json`.
+`platformio-nix.lock`.
 
 ```sh
-nix build                                # firmware image: result/firmware.bin and result/firmware.elf
-nix flake check                          # firmware, host tests (GoogleTest), clang-format and nixfmt
-nix run .#flash-usb                      # flash over USB; esptool finds the port, or name it: -- --port <port>
-nix run .#flash-ota -- [host]            # flash over WiFi, default host bell-tower.local
-nix run .#host-tests -- page.html        # render the settings page to look at (add `portal` for the setup page)
-nix run .#platformio-nix-lock -- -e d1_mini   # write platformio-lock.json again after a version change
+nix build                                    # firmware image: result/firmware.bin and result/firmware.elf
+nix flake check                              # firmware, host tests (GoogleTest), clang-format and nixfmt
+nix run .#flash-usb                          # flash over USB; esptool finds the port, or name it: -- --port <port>
+nix run .#flash-ota -- [host]                # flash over WiFi, default host bell-tower.local
+nix run .#host-tests -- page.html            # render the settings page to look at (add `portal` for the setup page)
+nix run .#platformio-nix -- lock -e d1_mini  # pin what platformio-nix.lock lacks after a version change
 ```
 
 On some D1 mini boards the `D0`–`RST` wire stops USB flashing; remove it while flashing.

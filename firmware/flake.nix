@@ -49,7 +49,7 @@
           };
         in
         {
-          # Built offline from the packages of platformio-lock.json (platformio-nix-lock writes it).
+          # Built offline from the packages of platformio-nix.lock (`platformio-nix lock` writes it).
           platformio.firmwares.firmware = {
             src = lib.fileset.toSource {
               root = ./.;
@@ -60,7 +60,7 @@
             };
             environment = "d1_mini";
             inherit version;
-            lockFile = ./platformio-lock.json;
+            lockFile = ./platformio-nix.lock;
             buildArgs = {
               pname = "bell-tower-firmware";
               # Password for espota and the /update page; it ends up readable in the Nix store, and an empty one
@@ -76,7 +76,7 @@
           packages = {
             default = firmware;
             host-tests = pkgs.callPackage ./nix/host-tests.nix { inherit version; };
-            platformio-nix-lock = config.platformio.lockTool;
+            platformio-nix = config.platformio.cli;
           };
 
           apps = {

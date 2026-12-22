@@ -46,11 +46,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797769540,
-        "narHash": "sha256-SuO1tOMv456tjmfQVJKP15TK+tHqt+Byvu3FZiADWKk=",
+        "lastModified": 1797872370,
+        "narHash": "sha256-w/dEm66QJHRWXDZGEjHHk0M0Qgy8f2TT5exq8OXq6dQ=",
         "owner": "tmmy-cc",
         "repo": "platformio-nix",
-        "rev": "149eaa5a0e2f07bdc29c1d06e036478396c07ff3",
+        "rev": "b0f8e9a25185630a95a0120045395d25c061841b",
         "type": "github"
       },
       "original": {
